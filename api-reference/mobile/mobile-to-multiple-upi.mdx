@@ -1,0 +1,72 @@
+---
+title: "Find the UPI IDs linked to a mobile number"
+sidebarTitle: "Mobile to multiple UPI (v1)"
+description: "Look up every UPI ID linked to a mobile number. v1 endpoint, charged only when status is success."
+openapi: "openapi2.0.json POST /verify/mobile_to_multiple_upi"
+---
+
+Send a mobile number and get back the UPI IDs linked to it. Collect the user's consent before you call it. This is a v1 endpoint: the response is a flat object, not the v2 envelope, and there is no `billed` field.
+
+## Environments
+
+| Environment | Base URL | Notes |
+|---|---|---|
+| Staging | `https://dev.idto.ai` | Keys on request from your idto account manager. Calls reach live sources, so use identities you are authorised to verify. Staging credits are deducted from your staging account. |
+| Production | `https://prod.idto.ai` | Keys from the dashboard after go-live. Billed. |
+
+## Billing
+
+Charged only when the response `status` is `success`. A charged response carries `chargeble` and `user_consent`, both the string `"true"`, spelled exactly as shown. An error response is never charged.
+
+<Warning>
+This endpoint has no `Idempotency-Key` support. A retried call runs again and can be charged twice. Retry only after you have confirmed the first call failed.
+</Warning>
+
+## Request
+
+| Field | Rule |
+|---|---|
+| `mobile` | Required. A 10-digit Indian mobile number. idto checks only that it is not empty; the source checks the format and a rejected number returns 400. |
+| `user_id` | Optional. Your own reference for the end user. |
+
+## How to read the result
+
+- `status: "success"`: UPI IDs were found. They are in `result`, next to `status`, `tranx_id` and `timestamp`.
+- When no UPI ID is linked to the number, the response is a 404 error and is not charged.
+
+<Note>
+The keys inside `result` are passed back as the source returns them and are not a fixed contract. Read them defensively and confirm the fields you rely on in staging before go-live.
+</Note>
+
+## Errors
+
+| HTTP | Body | Billed |
+|---|---|---|
+| 400 | `{"detail": "mobile is required"}` when `mobile` is empty | No |
+| 400 | `{"detail": {"status": "error", "message": "Insufficient credits for this operation.", "error_code": null, ...}}`: recharge and retry | No |
+| 400 | Same shape, `message` starting `No vendor configured for customer`: this product is not enabled on your account; write to tech@idto.ai | No |
+| 400 | Same shape: the source rejected the number | No |
+| 401 | `{"detail": "Could not validate credentials"}` (no keys sent) or `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` (keys not recognised) | No |
+| 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
+| 404 | `{"detail": "Customer not found for this client"}`, or a wrapped `detail` object when no UPI ID is linked to the number | No |
+| 422 | `{"detail": [{"type": "missing", "loc": ["body", "mobile"], ...}]}` when `mobile` is missing | No |
+| 429 | Wrapped `detail` object: the source is limiting requests. Retry with backoff | No |
+| 500 | Wrapped `detail` object with `error_code` `IDTO_007` when the source refused idto's own access. Retry later; if it persists, write to tech@idto.ai | No |
+| 500 | Any other failure on our side. `error_code` is `null` and the body is not part of the contract. Retry once; if it persists, write to tech@idto.ai with the request time | No |
+| 502 | Wrapped `detail` object: the source failed, returned an unknown result, or could not be reached. Retry later | No |
+| 504 | Wrapped `detail` object: the source did not answer in time. Retry later | No |
+
+Every wrapped `detail` object also carries `tranx_id` and `timestamp`.
+
+## Test scenarios
+
+| Input | Expected result | Billed |
+|---|---|---|
+| A mobile number with linked UPI IDs | 200, `status: "success"` | Yes |
+| A number with no linked UPI ID | 404, `{"detail": {...}}` | No |
+| `mobile` as an empty string | 400 | No |
+| Body without `mobile` | 422 | No |
+
+Questions about this product are answered in the [Mobile FAQ](/products/mobile/faq).
+
+Was this page helpful? Email us at [tech@idto.ai](mailto:tech@idto.ai?subject=Docs%20feedback%3A%20Find%20the%20UPI%20IDs%20linked%20to%20a%20mobile%20number) with the page link.

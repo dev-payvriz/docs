@@ -54,7 +54,7 @@ More than one source can serve this endpoint. `status`, `result.vpa_holder_name`
 | none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |
 | none | 422 | `{"detail": [{"type": "missing", "loc": ["body", "..."], ...}]}` when a required field is missing | No |
-| varies | 4xx, 502, 503 | `{"detail": {"status": "error", "message": "...", "error_code": ...}}`: the verification source could not complete the call; its status is passed through and `message` varies. Retry later | No |
+| varies | 4xx, 502, 503 | `{"detail": {"status": "error", "message": "...", "error_code": ...}}`: the verification source could not complete the call; the source's HTTP status is returned (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and `message` varies. Retry later | No |
 | none | 500 | Our side failed. Retry once after a few seconds (this endpoint has no Idempotency-Key); if it persists, write to tech@idto.ai with the request time. | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.

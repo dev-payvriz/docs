@@ -35,7 +35,7 @@ For new integrations use [OKYC: get result](/api-reference/aadhaar/okyc-get-resu
 | `IDTO_205` | 422 | `{"detail": {"status": "error", "message": "Invalid OTP or session expired. Please request a new OTP.", "error_code": "IDTO_205", ...}}` when the `sessionId` is missing or was not issued to you | No |
 | none | 400 | `{"detail": {"status": "error", "message": "Insufficient credits for this operation.", "error_code": null, ...}}` | No |
 | `IDTO_006` | 429 | Same shape, `message` "Too many requests. Please wait a moment and retry." | No |
-| `IDTO_008` | 503 | Same shape, `message` "The verification service is momentarily busy. Please retry shortly." | No |
+| `IDTO_008` | 503 | Same shape, `message` "The verification service is facing downtime due to issues from the source. Please try again later or contact support" | No |
 | none | 401 | `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` | No |
 | none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |

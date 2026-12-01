@@ -55,8 +55,8 @@ More than one liveness source can serve this endpoint. Only `status`, `tranx_id`
 | none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |
 | none | 422 | `{"detail": [{"type": "missing", "loc": ["body", "..."], ...}]}` when a required field is missing | No |
-| `IDTO_008` | 503 | `{"detail": {"status": "failed", "message": "The verification service is momentarily busy. Please retry shortly.", "error_code": "IDTO_008", "data": null}}` with a `Retry-After` header | No |
-| varies | 4xx, 502, 503 | `{"detail": {"status": "error", "message": "...", "error_code": ...}}`: the verification source could not complete the call; its status is passed through and `message` varies. Retry later | No |
+| `IDTO_008` | 503 | `{"detail": {"status": "failed", "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.", "error_code": "IDTO_008", "data": null}}` with a `Retry-After` header | No |
+| varies | 4xx, 502, 503 | `{"detail": {"status": "error", "message": "...", "error_code": ...}}`: the verification source could not complete the call; the source's HTTP status is returned (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and `message` varies. Retry later | No |
 | none | 500 | Our side failed. Retry once after a few seconds (this endpoint has no Idempotency-Key); if it persists, write to tech@idto.ai with the request time. | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.

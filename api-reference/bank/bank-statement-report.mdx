@@ -56,7 +56,7 @@ Raised errors use the v1 shapes: `{"detail": {...}}` for verification failures, 
 | 404 | `{"detail": {"status": "failed", "message": "Bank statement session not found"}}` when the session does not exist for your account | No |
 | 400 | `{"detail": {"status": "failed", "message": "Report transaction is not ready. Check status first."}}` when no transaction is known for the session yet | No |
 | 502 | `{"detail": {"status": "error", "message": "Bank statement report exceeds the maximum supported size", ...}}` or `"Bank statement report could not be prepared"` for an `xlsx` report | No |
-| Any 4xx or 5xx | `{"detail": {"status": "error", "message": "Bank statement report request failed", ...}}` when the source refused the download; the source's status is passed through | No |
+| Any 4xx or 5xx | `{"detail": {"status": "error", "message": "Bank statement report request failed", ...}}` when the source refused the download; the source's HTTP status is returned | No |
 | 502 | `{"detail": {"status": "error", "message": "Invalid response from ... API", ...}}` or `"... returned an empty response"` when the verification source reply is unreadable | No |
 | 500 | Our side failed. The body is not part of the contract; retry once after a few seconds (this endpoint has no Idempotency-Key). If it persists, write to tech@idto.ai with the request time. | No |
 

@@ -33,11 +33,11 @@ No. Vehicle RC is a v1 endpoint. It is charged only when `status` is `success`, 
 
 ### How should I format the licence number?
 
-Send it as printed. Spaces and hyphens are ignored; at least 8 letters and digits must remain. For example `KA0120200000001` and `KA01 20200000001` are both accepted. An empty or too short number returns `IDTO_001` (400) without a lookup.
+Send it as printed. Spaces and hyphens are ignored; at least 8 letters and digits must remain. For example `KA0120200000001` and `KA01 20200000001` are both accepted. A licence that contains `/` is accepted when it is at least 13 characters long. An empty or too short number returns `IDTO_001` (400) without a lookup.
 
 ### What does Vehicle RC need?
 
-`vehicle_number`, plus optional `user_id` and `workflow_session_token`. A body without `vehicle_number` returns 422 and is not charged.
+`vehicle_number`, plus optional `user_id` and `workflow_session_token`. Spaces and hyphens are removed and letters upper-cased; on v2 the result must be 5 to 15 letters or digits. A body without `vehicle_number` returns 422 and is not charged. Use the [v2 endpoint](/api-reference/driving-vehicle/vehicle-rc) for new work; the [v1 endpoint](/api-reference/driving-vehicle/vehicle-rc-v1) stays available.
 
 ## Billing
 
@@ -51,13 +51,13 @@ Yes. An image with no readable licence returns HTTP 200 with `IDTO_202`, "No dri
 
 ### Why did a call inside a workflow come back with billed false?
 
-When you pass `workflow_session_token` of an in-progress verification session that charges for that step, the individual call is not charged again. On the v2 endpoints `billed` is `false`; on Vehicle RC the response carries no `chargeble: "true"`.
+When you pass `workflow_session_token` of an in-progress verification session that charges for that step, the individual call is not charged again. On the v2 endpoints `billed` is `false`; on the v1 endpoints the response carries no `chargeble: "true"`.
 
 ## Technical
 
 ### Can I retry a timed-out call safely?
 
-On the two v2 endpoints, send an `Idempotency-Key` header. Replaying the same key and body within 48 hours returns the first response without a new charge. Vehicle RC has no idempotency support, so a retry can be charged twice.
+On the v2 endpoints, send an `Idempotency-Key` header. Replaying the same key and body within 48 hours returns the first response without a new charge. The v1 endpoints have no idempotency support, so a retry can be charged twice.
 
 ### What file does licence OCR accept?
 

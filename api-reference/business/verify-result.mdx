@@ -39,7 +39,7 @@ Only the account that made the original call can read its result. Results are ke
 |---|---|---|---|
 | `IDTO_203` | 202 | `{"status": "pending", "message": "Verification is still in progress. Retrieve the result using reference_id.", "error_code": "IDTO_203", "reference_id": "...", "retry_after_seconds": 5, "data": null}` with `Retry-After: 5` | No |
 | `IDTO_207` | 404 | `{"status": "error", "message": "No result found for this reference_id.", "error_code": "IDTO_207", "data": null}`: unknown, expired or another account's `reference_id` | No |
-| `IDTO_008` | 503 | `{"detail": {"status": "failed", "message": "The verification service is momentarily busy. Please retry shortly.", "error_code": "IDTO_008", "data": null}}`: the job did not finish in time or our capacity was busy. Make a new call | No |
+| `IDTO_008` | 503 | `{"detail": {"status": "failed", "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.", "error_code": "IDTO_008", "data": null}}`: the job did not finish in time or our capacity was busy. Make a new call | No |
 | none | 401 | `{"detail": "Could not validate credentials"}` when no credentials are sent; `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` when the key pair is not recognised | No |
 | none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | as the original call | 4xx or 5xx | The original endpoint's error, replayed with its `{"detail": {...}}` body | No |

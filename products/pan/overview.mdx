@@ -1,10 +1,10 @@
 ---
 title: "PAN overview"
 sidebarTitle: "Overview"
-description: "Verify a PAN, pull the record behind it, read a PAN card image, or match a name and DOB against it."
+description: "Verify a PAN, pull the record behind it, or read a PAN card image."
 ---
 
-PAN is the starting point of most Indian KYC flows. idto gives you four ways to work with it, from a quick existence check to a full record lookup, plus OCR to prefill the number from a photo of the card.
+PAN is the starting point of most Indian KYC flows. idto gives you several ways to work with it, from a quick existence check to a full record lookup, plus OCR to prefill the number from a photo of the card.
 
 <video
   controls
@@ -20,10 +20,7 @@ The recording shows the PAN step in the idto web SDK, using sample data.
 | Confirm a PAN exists and is active, get the name and holder category | [`POST /v2/verify/pan_validation`](/api-reference/pan/pan-validation) | v2 |
 | Get the full record: address, masked Aadhaar, masked contacts, gender, DOB, bank accounts | [`POST /v2/verify/pan_detailed`](/api-reference/pan/pan-detailed) | v2 |
 | Read the PAN number, name, father's name and DOB from a card image | [`POST /v2/verify/pan_ocr`](/api-reference/pan/pan-ocr) | v2 |
-| Check whether a name and DOB you hold match the PAN record | [`POST /verify/pan_nsdl`](/api-reference/pan/pan-nsdl) | v1 |
-| Full record on the older v1 contract | [`POST /verify/pan_all_in_one`](/api-reference/pan/pan-all-in-one) | v1 |
-| Confirm a PAN and read the name, status and holder category on v1 | [`POST /verify/pan_verification`](/api-reference/pan/pan-verification) | v1 |
-| Detailed PAN profile on the v1 contract | [`POST /verify/pan_detailed`](/api-reference/pan/pan-detailed-v1) | v1 |
+| Find the PAN linked to a mobile number | [`POST /v2/verify/mobile_to_pan`](/api-reference/mobile/mobile-to-pan) | v2 |
 | Find the PAN linked to an Aadhaar number | [`POST /verify/aadhar_to_pan`](/api-reference/pan/aadhar-to-pan) | v1 |
 
 A common pattern is OCR first to prefill, then validation on the number the user confirms.

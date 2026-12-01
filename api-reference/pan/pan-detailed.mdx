@@ -37,12 +37,12 @@ Send an `Idempotency-Key` header on every call so a retry after a timeout return
 | `IDTO_001` | 400 | Idempotency-Key must be at most 255 characters. | No |
 | `IDTO_001` | 422 | A required field is missing or has the wrong type. The message names the field. | No |
 | `IDTO_005` | 400 | User consent is required to proceed. | No |
-| `IDTO_009` | 402 | Insufficient credits or balance. Please recharge and try again. | No |
+| `IDTO_009` | 402 | Insufficient credits or balance. Recharge, or ask your account owner to add credits. | No |
 | `IDTO_004` | 409 | An identical request is already in progress; retry shortly. | No |
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
 | `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No |
 | `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
-| `IDTO_008` | 503 | The verification service is momentarily busy. Please retry shortly. | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No |
 
 A missing or wrong `X-Client-ID` / `X-API-Key` pair returns 401 with a `detail` string and is not billed. The full code list is in [v2 error codes](/reference/v2-error-codes).
 

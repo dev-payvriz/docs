@@ -45,9 +45,9 @@ Send an `Idempotency-Key` header (up to 255 characters). If a network error make
 | `IDTO_004` | 409 | An identical request is already in progress; retry shortly. | No |
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
 | `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No |
-| `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
-| `IDTO_008` | 503 | The verification service is momentarily busy. Please retry shortly. | No |
-| `IDTO_103` | 503 | This verification could not be completed. Please retry shortly or contact support at tech@idto.ai. | No |
+| `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please try again later or contact support | No |
+| `IDTO_103` | 503 | This verification could not be completed. Please retry shortly. | No |
 
 `IDTO_103` means OTP generation is blocked for this Aadhaar for now. Ask the holder to try again later, or offer DigiLocker or an Aadhaar upload instead. A missing or wrong `X-Client-ID` / `X-API-Key` pair returns 401 with a `detail` string and is not billed. The full code list is in [v2 error codes](/reference/v2-error-codes).
 

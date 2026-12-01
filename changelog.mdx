@@ -6,6 +6,92 @@ rss: true
 
 Each entry is dated by the day the change reached production. Subscribe with the RSS link at the top of this page.
 
+<Update label="November 29, 2026" tags={["Improved"]}>
+**Improved**
+
+- [`POST /v2/verify/driving_licence`](/api-reference/driving-vehicle/driving-licence) accepts licence numbers that contain `/` when they are at least 13 characters long.
+
+</Update>
+
+<Update label="November 19, 2026" tags={["Improved", "Changed"]}>
+**Improved**
+
+- Spaces and hyphens are removed from PAN, driving licence, GSTIN, UAN, vehicle number, DIN and FSSAI fields, and letters are upper-cased, before any check, on v1 and v2. A value made only of spaces and hyphens returns `IDTO_001` (400). See [Input formats](/reference/input-formats#spaces-and-hyphens-in-identifiers).
+- [`POST /verify/driving_licence`](/api-reference/driving-vehicle/driving-licence-v1) returns fixed idto codes and messages for a rejected input, an under-age date of birth, rate limiting and source downtime.
+
+**Changed**
+
+- An under-age date of birth on [`POST /v2/verify/driving_licence`](/api-reference/driving-vehicle/driving-licence) returns `IDTO_001` (400) instead of `IDTO_008` (503).
+- On v1 endpoints, when a verification source refuses idto's own access, the call returns 500 with `IDTO_007` instead of passing the source's 401 or 403 through.
+
+</Update>
+
+<Update label="November 16, 2026" tags={["Added"]}>
+**Added**
+
+- Bank verification has a per-account UTR setting, on by default. When it is off, the transfer reference is left out of the response, unless bank verification runs through a configured fallback chain. See [Bank verification](/api-reference/bank/bank-verification#transfer-reference-utr-setting).
+
+</Update>
+
+<Update label="November 5, 2026" tags={["Added"]}>
+**Added**
+
+- [`POST /v2/verify/mobile_to_pan`](/api-reference/mobile/mobile-to-pan) finds the PAN linked to a mobile number, with the holder's recorded consent. A number with no linked PAN is a billed 200 with `data.lookup_status: "not_found"`.
+
+</Update>
+
+<Update label="November 2, 2026" tags={["Changed"]}>
+**Changed**
+
+- [`POST /verify/passport`](/api-reference/documents/passport) rejects a `dob` that is not a real `YYYY-MM-DD` date with 400 before the lookup. Where the source rejects the file number or date of birth, the reply is 400 "Invalid file_number or dob". A definitive no-record on the `data.passport_data` layout is now 200 with `IDTO_202` and is charged.
+- [`POST /verify/mobile_profile_advance`](/api-reference/mobile/mobile-profile-advance) rejects a number that is not a 10-digit Indian mobile starting with 6 to 9 with 400 before the lookup.
+
+</Update>
+
+<Update label="October 16, 2026" tags={["Changed"]}>
+**Changed**
+
+- Aadhaar OKYC returns its own messages for `IDTO_008` and `IDTO_403`. See [Product-specific messages](/reference/v2-error-codes#product-specific-messages).
+
+</Update>
+
+<Update label="October 15, 2026" tags={["Changed"]}>
+**Changed**
+
+- The `IDTO_009` message is now "Insufficient credits or balance. Recharge, or ask your account owner to add credits."
+- The DigiLocker URL returned by [`POST /verify/digilocker/initiate_session`](/api-reference/aadhaar/digilocker-initiate-session) carries your brand name.
+
+</Update>
+
+<Update label="October 14, 2026" tags={["Changed"]}>
+**Changed**
+
+- Aadhaar OKYC returns its own messages for `IDTO_007` and `IDTO_103`.
+
+</Update>
+
+<Update label="October 8, 2026" tags={["Changed"]}>
+**Changed**
+
+- [`POST /v2/verify/pan_validation`](/api-reference/pan/pan-validation) returns `pan_status: "Valid"` for a valid PAN, whichever source answers.
+
+</Update>
+
+<Update label="October 7, 2026" tags={["Added"]}>
+**Added**
+
+- [`POST /v2/verify/vehicle_rc`](/api-reference/driving-vehicle/vehicle-rc) returns one fixed set of registration fields whichever source answers, with a billed `IDTO_202` for no record and `Idempotency-Key` support.
+
+</Update>
+
+<Update label="October 5, 2026" tags={["Changed"]}>
+**Changed**
+
+- The `IDTO_008` message is now "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later."
+- [`POST /verify/vehicle_rc`](/api-reference/driving-vehicle/vehicle-rc-v1) failures carry idto codes: `IDTO_001` for an invalid number, `IDTO_006` for rate limiting and `IDTO_008` for source downtime.
+
+</Update>
+
 <Update label="October 2, 2026" tags={["Added"]}>
 **Added**
 
@@ -529,7 +615,7 @@ Each entry is dated by the day the change reached production. Subscribe with the
 **Added**
 
 - [`POST /verify/bank_verification/pennyless`](/api-reference/bank/bank-verification-pennyless) verifies a bank account without a penny drop.
-- [`POST /verify/pan_verification`](/api-reference/pan/pan-verification), [`POST /verify/gst_verification`](/api-reference/business/gst-verification), [`POST /verify/cin_mca_verification`](/api-reference/business/cin-mca-verification-v1), [`POST /verify/uan_verification`](/api-reference/business/uan-verification) and [`POST /verify/voter_verification`](/api-reference/documents/voter-verification).
+- `POST /verify/pan_verification`, [`POST /verify/gst_verification`](/api-reference/business/gst-verification), [`POST /verify/cin_mca_verification`](/api-reference/business/cin-mca-verification-v1), [`POST /verify/uan_verification`](/api-reference/business/uan-verification) and [`POST /verify/voter_verification`](/api-reference/documents/voter-verification).
 
 </Update>
 
@@ -544,15 +630,15 @@ Each entry is dated by the day the change reached production. Subscribe with the
 <Update label="July 17, 2025" tags={["Added"]}>
 **Added**
 
-- [`POST /verify/pan_all_in_one`](/api-reference/pan/pan-all-in-one) and [`POST /verify/pan_nsdl`](/api-reference/pan/pan-nsdl) verify a PAN.
-- [`POST /verify/vehicle_rc`](/api-reference/driving-vehicle/vehicle-rc) looks up a vehicle registration.
+- `POST /verify/pan_all_in_one` and `POST /verify/pan_nsdl` verify a PAN.
+- [`POST /verify/vehicle_rc`](/api-reference/driving-vehicle/vehicle-rc-v1) looks up a vehicle registration.
 - [`POST /verify/mobile_profile`](/api-reference/mobile/mobile-profile) returns the profile linked to a mobile number.
 - [`POST /verify/gst_advance`](/api-reference/business/gst-advance) returns detailed GST registration data.
 - [`POST /verify/mobile/get_otp`](/api-reference/mobile/mobile-get-otp) starts OTP-based mobile number verification.
-- [`POST /verify/pan_detailed`](/api-reference/pan/pan-detailed-v1), [`POST /verify/business_pan`](/api-reference/business/business-pan) and [`POST /verify/pan_to_gst`](/api-reference/business/pan-to-gst) look up a PAN record.
+- `POST /verify/pan_detailed`, [`POST /verify/business_pan`](/api-reference/business/business-pan) and [`POST /verify/pan_to_gst`](/api-reference/business/pan-to-gst) look up a PAN record.
 - [`POST /verify/bank_verification`](/api-reference/bank/bank-verification-v1), [`POST /verify/driving_licence`](/api-reference/driving-vehicle/driving-licence-v1) and [`POST /verify/passport`](/api-reference/documents/passport) verify a bank account, a driving licence and a passport.
 - [`POST /verify/face_match`](/api-reference/face/face-match-v1) compares a selfie with a document photo, and [`POST /verify/name_match`](/api-reference/integration/name-match) scores how closely two names match.
-- [`POST /verify/mobile/verify_otp`](/api-reference/mobile/mobile-verify-otp), [`POST /verify/mobile_to_pan`](/api-reference/mobile/mobile-to-pan) and [`POST /verify/gst_verification_basic`](/api-reference/business/gst-verification-basic-v1) complete mobile OTP verification, look up the PAN linked to a mobile number, and read a GST registration.
+- [`POST /verify/mobile/verify_otp`](/api-reference/mobile/mobile-verify-otp), [`POST /verify/mobile_to_pan`](/api-reference/mobile/mobile-to-pan-v1) and [`POST /verify/gst_verification_basic`](/api-reference/business/gst-verification-basic-v1) complete mobile OTP verification, look up the PAN linked to a mobile number, and read a GST registration.
 
 </Update>
 

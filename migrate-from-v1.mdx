@@ -72,6 +72,16 @@ v2 is the same verification behind a stable contract. Migrating is mostly a chan
 
 Some products have no v2 endpoint yet. Keep calling them on v1 and read their pages for the v1 response shape. See [API versioning](/concepts/api-versioning) for the list.
 
+## v1 PAN endpoints
+
+The v1 PAN endpoints `POST /verify/pan_verification`, `POST /verify/pan_all_in_one`, `POST /verify/pan_detailed` and `POST /verify/pan_nsdl` are no longer documented, and their old pages redirect to the v2 PAN pages. Move them to v2:
+
+| v1 endpoint | v2 endpoint |
+| --- | --- |
+| `pan_verification` | [`POST /v2/verify/pan_validation`](/api-reference/pan/pan-validation) |
+| `pan_all_in_one`, `pan_detailed` | [`POST /v2/verify/pan_detailed`](/api-reference/pan/pan-detailed) |
+| `pan_nsdl` | No direct match. Call [`POST /v2/verify/pan_validation`](/api-reference/pan/pan-validation) and compare the returned name with the one you hold. |
+
 ## Polling endpoints
 
 Earlier docs described polling a pending v1 result by `reference_id` (`IDTO_203` pending, `IDTO_207` not found). Those endpoints are not part of the documented API. v2 endpoints return a final result in the same response.

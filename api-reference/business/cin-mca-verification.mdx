@@ -32,7 +32,7 @@ When the call is made from a browser with an SDK session token, `directors_brief
 | `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
 | `null` | 400 | Insufficient credits for this operation. (your idto balance is too low; recharge and retry) | No |
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
-| `IDTO_008` | 503 or 504 | The verification service is momentarily busy. Please retry shortly. | No |
+| `IDTO_008` | 503 or 504 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No |
 
 Branch on `error_code`, not on `status`: a no-record result is `status: "success"` with an `error_code`. Full list in [v2 error codes](/reference/v2-error-codes).
 

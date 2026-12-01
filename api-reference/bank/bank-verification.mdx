@@ -40,10 +40,14 @@ To make retries safe after a timeout, send an `Idempotency-Key` header (at most 
 | `data.account_holder_name` | Name registered on the account. |
 | `data.account_number` | The account number, masked to its last 4 digits. |
 | `data.account_ifsc` | IFSC, upper case. |
-| `data.utr` | Reference of the penny drop transfer, when the bank network returns one. |
+| `data.utr` | Reference of the penny drop transfer, when the bank network returns one. Omitted when the UTR setting is off for your account (see below). |
 | `data.failure_reason` | Extra detail from the bank network, usually `null`. |
 | `billed` | `true` when this call was charged. |
 | `tranx_id` | idto transaction id. Quote it to support. |
+
+## Transfer reference (UTR) setting
+
+Your account has a UTR setting, on by default. While it is on, a penny drop returns its transfer reference in `data.utr` when the bank network provides one. When your account manager turns it off, `data.utr` is left out, and the account can be validated without a deposit. This does not apply when bank verification on your account runs through a configured fallback chain: the UTR is then still returned. Ask your account manager to change it.
 
 ## Errors
 
@@ -61,7 +65,7 @@ To make retries safe after a timeout, send an `Idempotency-Key` header (at most 
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
 | `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No |
 | `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
-| `IDTO_008` | 503 | The verification service is momentarily busy. Please retry shortly. | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No |
 | `IDTO_103` | 503 | This verification could not be completed. Please retry shortly or contact support at tech@idto.ai. | No |
 | `IDTO_403` | 503 | This verification could not be completed. Please retry shortly or contact support at tech@idto.ai. | No |
 

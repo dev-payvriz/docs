@@ -75,11 +75,7 @@
               "api-reference/pan/pan-validation",
               "api-reference/pan/pan-detailed",
               "api-reference/pan/pan-ocr",
-              "api-reference/pan/pan-nsdl",
-              "api-reference/pan/pan-all-in-one",
               "api-reference/pan/aadhar-to-pan",
-              "api-reference/pan/pan-detailed-v1",
-              "api-reference/pan/pan-verification",
               "products/pan/faq"
             ]
           },
@@ -141,6 +137,7 @@
               "api-reference/business/gst-verification",
               "api-reference/business/mobile-to-uan",
               "api-reference/business/pan-to-cin",
+              "api-reference/business/company-name-to-cin",
               "api-reference/business/pan-to-din",
               "api-reference/business/pan-to-gst",
               "api-reference/business/pan-to-uan",
@@ -184,6 +181,7 @@
               "api-reference/bank/bank-statement-status",
               "api-reference/bank/bank-statement-report",
               "api-reference/bank/bank-statement-cancel",
+              "api-reference/bank/bank-statement-institutions",
               "api-reference/bank/vpa-verification-advanced",
               "products/bank/faq"
             ]
@@ -198,6 +196,8 @@
               "api-reference/mobile/mobile-profile-advance",
               "api-reference/mobile/mobile-reachability",
               "api-reference/mobile/mobile-to-pan",
+              "api-reference/mobile/mobile-to-pan-v1",
+              "api-reference/mobile/mobile-to-multiple-upi",
               "api-reference/mobile/mobile-to-vpa",
               "api-reference/mobile/mobile-verify-otp",
               "products/mobile/faq"
@@ -210,6 +210,7 @@
               "api-reference/driving-vehicle/driving-licence",
               "api-reference/driving-vehicle/dl-ocr",
               "api-reference/driving-vehicle/vehicle-rc",
+              "api-reference/driving-vehicle/vehicle-rc-v1",
               "api-reference/driving-vehicle/driving-licence-v1",
               "api-reference/driving-vehicle/fast-tag-verification",
               "api-reference/driving-vehicle/fastag-toll-history",
@@ -476,6 +477,26 @@
     {
       "source": "/recipes/bank-verification-idempotent-retry",
       "destination": "/recipes/pan-ocr-idempotent-retry",
+      "permanent": true
+    },
+    {
+      "source": "/api-reference/pan/pan-verification",
+      "destination": "/api-reference/pan/pan-validation",
+      "permanent": true
+    },
+    {
+      "source": "/api-reference/pan/pan-nsdl",
+      "destination": "/api-reference/pan/pan-validation",
+      "permanent": true
+    },
+    {
+      "source": "/api-reference/pan/pan-all-in-one",
+      "destination": "/api-reference/pan/pan-detailed",
+      "permanent": true
+    },
+    {
+      "source": "/api-reference/pan/pan-detailed-v1",
+      "destination": "/api-reference/pan/pan-detailed",
       "permanent": true
     }
   ]

@@ -36,7 +36,7 @@ For new integrations use [Aadhaar OCR](/api-reference/aadhaar/aadhaar-ocr): it s
 |---|---|---|---|
 | none | 400 | `{"detail": {"status": "error", "message": "...", "error_code": null, ...}}` when the file is not JPEG, PNG or PDF, is empty, is over 6 MB, or could not be read. `message` says which | No |
 | none | 400 | `{"detail": {"status": "error", "message": "Insufficient credits for this operation.", "error_code": null, ...}}` | No |
-| none | 401, 403, 404, 422, 502 | Same shape: the reading source could not complete the call; its status is passed through and `message` varies. Retry later | No |
+| none | 401, 403, 404, 422, 502 | Same shape: the reading source could not complete the call; the source's HTTP status is returned (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and `message` varies. Retry later | No |
 | none | 401 | `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` | No |
 | none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |

@@ -40,8 +40,8 @@ Send an `Idempotency-Key` header. A retry with the same key and body returns the
 | `IDTO_004` | 409 | An identical request is already in progress; retry shortly. | No |
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
 | `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No |
-| `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
-| `IDTO_008` | 503 | The verification service is momentarily busy. Please retry shortly. | No |
+| `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please try again later or contact support | No |
 
 A malformed OTP is rejected before it is checked, so it does not use up an attempt. A missing or wrong `X-Client-ID` / `X-API-Key` pair returns 401 with a `detail` string and is not billed. The full code list is in [v2 error codes](/reference/v2-error-codes).
 
