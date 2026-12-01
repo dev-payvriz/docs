@@ -344,7 +344,22 @@
           }
         ]
       }
-    ]
+    ],
+    "global": {
+      "versions": [
+        {
+          "version": "New docs",
+          "default": true,
+          "tag": "Latest",
+          "href": "/introduction"
+        },
+        {
+          "version": "Legacy docs",
+          "tag": "Previous",
+          "href": "https://idtoai.readme.io/reference/idtoai-verification-apis"
+        }
+      ]
+    }
   },
   "description": "idto API documentation: verify PAN, Aadhaar, GST, bank accounts and more through one REST API for Indian identity, document and business verification.",
   "api": {
