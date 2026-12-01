@@ -3,7 +3,7 @@ title: "Mobile overview"
 description: "Look up the profile linked to an Indian mobile number from your server, or confirm a user owns their number by OTP in the idto SDK flow."
 ---
 
-idto mobile verification covers two jobs. From your server, the mobile profile API returns the profile linked to a mobile number. Inside the idto SDK flow, the mobile step confirms your user owns the number by OTP before the rest of the workflow runs.
+idto mobile verification covers two jobs. From your server, the mobile APIs return the profile, PAN or UPI IDs linked to a mobile number. Inside the idto SDK flow, the mobile step confirms your user owns the number by OTP before the rest of the workflow runs.
 
 ## Endpoints
 
@@ -14,7 +14,9 @@ idto mobile verification covers two jobs. From your server, the mobile profile A
 | [`POST /verify/mobile/verify_otp`](/api-reference/mobile/mobile-verify-otp) | v1. Checks the code the user typed. Step 2 of 2. No idempotency. | Charged only when `status` is `success`. |
 | [`POST /verify/mobile_to_vpa`](/api-reference/mobile/mobile-to-vpa) | v1. Lists the UPI IDs linked to a mobile number with the name on each. No idempotency. | Charged only when `status` is `success`, including an empty list. |
 | [`POST /verify/mobile_profile_advance`](/api-reference/mobile/mobile-profile-advance) | v1. Network, porting and subscriber details plus the linked profile. No idempotency. | Charged only when `status` is `success`. |
-| [`POST /verify/mobile_to_pan`](/api-reference/mobile/mobile-to-pan) | v1. Looks up the PAN linked to a mobile number. No idempotency. | Charged only when `status` is `success`. |
+| [`POST /v2/verify/mobile_to_pan`](/api-reference/mobile/mobile-to-pan) | v2. Looks up the PAN linked to a mobile number, with the holder's recorded consent. Supports `Idempotency-Key`. | Every 200 is charged, including `data.lookup_status: "not_found"`. |
+| [`POST /verify/mobile_to_pan`](/api-reference/mobile/mobile-to-pan-v1) | v1. Looks up the PAN linked to a mobile number. No idempotency. | Charged only when `status` is `success`. |
+| [`POST /verify/mobile_to_multiple_upi`](/api-reference/mobile/mobile-to-multiple-upi) | v1. Returns the UPI IDs linked to a mobile number. No idempotency. | Charged only when `status` is `success`. No UPI ID linked is a 404, not charged. |
 | [`POST /verify/mobile_reachability`](/api-reference/mobile/mobile-reachability) | v1. Activity, tenure and recycling signals for a number, with an optional name check. No idempotency. | Charged only when `status` is `success`. |
 | [`POST /verify/mobile_profile/address_intelligence`](/api-reference/mobile/mobile-profile-address-intelligence) | v1. Looks up the addresses linked to a mobile number. No idempotency. | Charged only when `status` is `success`. |
 

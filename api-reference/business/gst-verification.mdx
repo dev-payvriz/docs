@@ -43,7 +43,7 @@ Fields not listed here are passed through as the source returns them and are not
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |
 | none | 422 | `{"detail": "1 validation error for ..."}` (plain text) when a field is missing or has the wrong type | No |
 | none | 400 | `{"detail": {"status": "error", "message": "GST number is required", ...}}` or `"Filing status is required"` | No |
-| none | Any other 4xx or 5xx | The verification source could not complete the call. Its status is passed through with the wrapped `detail` body; `message` varies. Retry later. A GSTIN with no record is reported this way, with the source's status. | No |
+| none | Any other 4xx or 5xx | The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and the wrapped `detail` body; `message` varies. Retry later. A GSTIN with no record is reported this way, with the source's status. | No |
 | none | 500 | Our side failed. The body is not part of the contract; retry once after a few seconds (this endpoint has no Idempotency-Key). If it persists, write to tech@idto.ai with the request time. | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.

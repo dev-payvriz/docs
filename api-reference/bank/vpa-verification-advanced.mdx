@@ -54,7 +54,7 @@ This endpoint has no `Idempotency-Key` support. A retried call runs again and ca
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |
 | none | 422 | `{"detail": [{"type": "missing", "loc": ["body", "vpa"], ...}]}` when `vpa` is missing | No |
 | none or the source's result code | 502 | `{"detail": {"status": "error", ...}}`: the source returned an empty, unreadable or failed response | No |
-| the source's result code or none | 503, 504 or another source status | The verification source could not complete the call. Its status is passed through with the wrapped `detail` body; `message` varies. Retry later | No |
+| the source's result code or none | 503, 504 or another source status | The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and the wrapped `detail` body; `message` varies. Retry later | No |
 | none | 500 | Our side failed or the source could not be reached. Retry once after a few seconds (this endpoint has no Idempotency-Key); if it persists, write to tech@idto.ai with the request time. | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.

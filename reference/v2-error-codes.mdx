@@ -36,8 +36,8 @@ Authentication failures (401, 403, 404) are returned before any verification run
 | `IDTO_005` | 400 | User consent is required to proceed. | No | `user_consent` missing or not `true`. |
 | `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No | The verification source behind the product is limiting requests, or could not take this one in time. idto applies no per-key quota. Retry with backoff. |
 | `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No | A configuration problem on idto's side for your account. Do not retry; write to support. |
-| `IDTO_008` | 503 | The verification service is momentarily busy. Please retry shortly. | No | Load shedding or a source not responding. Retry with backoff. |
-| `IDTO_009` | 402 | Insufficient credits or balance. Please recharge and try again. | No | Aadhaar OKYC send OTP: your balance cannot cover the call, recharge. Face match, liveness and PAN detailed: the verification source reported a credit limit, retry later. Other products report a low balance as HTTP 400 with `error_code: null`. |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No | Load shedding or a source not responding. Retry with backoff. |
+| `IDTO_009` | 402 | Insufficient credits or balance. Recharge, or ask your account owner to add credits. | No | Aadhaar OKYC send OTP: your balance cannot cover the call, recharge. Face match, liveness and PAN detailed: the verification source reported a credit limit, retry later. Other products report a low balance as HTTP 400 with `error_code: null`. |
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No | Reuse a key only with the identical body. |
 | `IDTO_101` | 400 | A required parameter is missing from the request. | No | Bank: the account number is missing. |
 | `IDTO_102` | 400 | A required parameter is missing from the request. | No | Bank: the IFSC is missing. |
@@ -52,6 +52,22 @@ Authentication failures (401, 403, 404) are returned before any verification run
 | `IDTO_503` | 413 | The image could not be processed. Please try a clearer, smaller image. | No | The image is too large or unreadable. |
 | `IDTO_509` | 500 | Face match could not be completed. Please try again. | No |  |
 | `IDTO_609` | 500 | Liveness could not be determined. Please try again. | No |  |
+
+## Product-specific messages
+
+A few products return their own `message` for a code. The code, HTTP status and billing stay as listed above.
+
+| Product | Code | Message |
+| --- | --- | --- |
+| Aadhaar OKYC (send OTP, get result), v1 and v2 | `IDTO_007` | Verification could not be completed due to a service configuration issue. Please contact support |
+| Aadhaar OKYC | `IDTO_008` | The verification service is facing downtime due to issues from the source. Please try again later or contact support |
+| Aadhaar OKYC | `IDTO_103`, `IDTO_403` | This verification could not be completed. Please retry shortly. |
+| Vehicle RC | `IDTO_007` | Verification could not be completed due to a service configuration issue. Please try again later. |
+| Vehicle RC | `IDTO_008` | The verification service is facing downtime due to issues from the source. Please try again later. |
+| Face match, liveness | `IDTO_008` | The verification service is momentarily busy. Please retry shortly. (image processing is at capacity) |
+| Mobile to PAN | `IDTO_007`, `IDTO_008` | See [Mobile to PAN](/api-reference/mobile/mobile-to-pan#errors). |
+
+Mobile to PAN also returns two codes no other product uses: `IDTO_002` (HTTP 502, the source answered with a value idto could not use) and `IDTO_003` (HTTP 502, the source answer was missing a value). Neither is billed; retry with backoff.
 
 ## v1 only
 

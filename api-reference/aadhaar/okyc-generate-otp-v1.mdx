@@ -33,9 +33,9 @@ For new integrations use [OKYC: send OTP](/api-reference/aadhaar/okyc-generate-o
 
 | Code | HTTP | Body | Billed |
 |---|---|---|---|
-| `IDTO_009` | 402 | `{"detail": {"status": "error", "message": "Insufficient credits or balance. Please recharge and try again.", "error_code": "IDTO_009", ...}}` | No |
+| `IDTO_009` | 402 | `{"detail": {"status": "error", "message": "Insufficient credits or balance. Recharge, or ask your account owner to add credits.", "error_code": "IDTO_009", ...}}` | No |
 | `IDTO_006` | 429 | Same shape, `message` "Too many requests. Please wait a moment and retry." | No |
-| `IDTO_008` | 503 | Same shape, `message` "The verification service is momentarily busy. Please retry shortly." | No |
+| `IDTO_008` | 503 | Same shape, `message` "The verification service is facing downtime due to issues from the source. Please try again later or contact support" | No |
 | none | 401 | `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` | No |
 | none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |

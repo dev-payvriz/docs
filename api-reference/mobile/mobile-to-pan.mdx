@@ -1,67 +1,92 @@
 ---
 title: "Find the PAN for a mobile number"
-sidebarTitle: "Mobile to PAN (v1)"
-description: "Look up the PAN linked to a mobile number. v1 endpoint, charged only when status is success."
-openapi: "openapi2.0.json POST /verify/mobile_to_pan"
+sidebarTitle: "Mobile to PAN"
+description: "Look up the PAN linked to an Indian mobile number, with the holder's recorded consent."
+openapi: "openapi2.0.json POST /v2/verify/mobile_to_pan"
 ---
 
-Send a mobile number and get back the PAN details linked to it. Collect the user's consent before you call it. This is a v1 endpoint: the response is a flat object, not the v2 envelope, and there is no `billed` field.
+Send a mobile number with the holder's consent. idto returns the PAN linked to that number, the name on the PAN, the date of birth and the holder type. Use it to prefill a PAN step or to cross-check the PAN a user typed.
+
+Every completed lookup is HTTP 200 with `status: "success"`, `error_code: null` and `billed: true`. Branch on `data.lookup_status`:
+
+- `"found"`: a PAN is linked to the number. `data` carries the PAN details. Billed.
+- `"not_found"`: no PAN is linked to the number. The PAN fields are `null`. Billed, because the lookup ran to a definitive answer. This product does not use `IDTO_202`.
+- Any non-2xx response: the lookup did not complete. Never billed.
 
 ## Environments
 
 | Environment | Base URL | Notes |
 |---|---|---|
-| Staging | `https://dev.idto.ai` | Keys on request from your idto account manager. Calls reach live sources, so use identities you are authorised to verify. Staging credits are deducted from your staging account. |
 | Production | `https://prod.idto.ai` | Keys from the dashboard after go-live. Billed. |
+| Staging | `https://dev.idto.ai` | Keys on request from your idto account manager. Calls reach live sources, so use identities you are authorised to verify. Staging credits are deducted from your staging account. |
 
-## Billing
+## Input rules
 
-Charged only when the response `status` is `success`. A charged response carries `chargeble` and `user_consent`, both the string `"true"`, spelled exactly as shown. An error response is never charged.
-
-<Warning>
-This endpoint has no `Idempotency-Key` support. A retried call runs again and can be charged twice. Retry only after you have confirmed the first call failed.
-</Warning>
-
-## Request
+The checks run in this order and stop at the first failure.
 
 | Field | Rule |
 |---|---|
-| `mobile` | Required. 10-digit Indian mobile number. |
+| `mobile_number` | Required. A 10-digit Indian mobile number starting with 6, 7, 8 or 9. Spaces, hyphens and a `+91`, `91` or `0` prefix are removed first. |
+| `purpose` | Required. `identity_verification`. |
+| `reference_id` | Optional. Your own reference for this lookup: 1 to 64 letters, digits, `_` or `-`. |
+| `consent` | Required. The boolean `true`. |
+| `consent_timestamp` | Required. When the holder gave consent, ISO 8601 with a time zone offset, for example `2026-12-01T10:15:30+05:30`. Not more than 5 minutes in the future. |
+| `consent_method` | Required. `otp` or `checkbox`. |
 | `user_id` | Optional. Your own reference for the end user. |
+| `workflow_session_token` | Optional. Pass only when the call is part of an idto workflow session. |
 
-## How to read the result
+## Response fields
 
-- `status: "success"`: a PAN was found. The PAN details are returned as top-level keys next to `status`.
-- When nothing is found the response is a non-2xx error and is not charged.
+| Field | Meaning |
+|---|---|
+| `data.lookup_status` | `found` or `not_found`. |
+| `data.pan_number` | PAN linked to the number. |
+| `data.pan_name` | Name on the PAN, upper-cased. |
+| `data.dob` | Date of birth, `YYYY-MM-DD`. |
+| `data.category` | Holder type from the fourth character of the PAN: `individual`, `company`, `huf`, `firm`, `aop`, `trust`, `boi`, `government`, `local_authority` or `ajp`. |
+| `data.mobile_number` | The number you sent, masked to its last 4 digits, for example `******9999`. |
+| `billed` | `true` when this call was charged. |
+| `tranx_id` | idto transaction id. Quote it to support. |
 
-<Note>
-Every key other than `status`, `tranx_id` and `timestamp` is passed through as the source returns it and is not a fixed contract. Read it defensively and confirm the fields you rely on in staging before go-live.
-</Note>
+## Retries and duplicate protection
+
+Send an `Idempotency-Key` header (at most 255 characters) to make retries safe. Replaying the same key with the same body within 48 hours returns the stored first response without a new lookup or a new charge. The same key with a different body returns `IDTO_010` (422). A replay while the first call is still running returns `IDTO_004` (409). If the first call returned an error, nothing is stored, so a retry runs the lookup again.
 
 ## Errors
 
-| Code | HTTP | Body | Billed |
-|---|---|---|---|
-| none | 400 | `message` "Mobile number is required" when `mobile` is empty | No |
-| none | 400 | `{"detail": {"status": "error", "message": "Insufficient credits for this operation.", "error_code": null, ...}}`: recharge and retry | No |
-| none | 400 | Same shape, `message` starting `No vendor configured for customer`: this product is not enabled on your account; write to tech@idto.ai | No |
-| none | 401 | `{"detail": "Could not validate credentials"}` (no keys sent) or `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` (keys not recognised) | No |
-| none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
-| none | 404 | `{"detail": "Customer not found for this client"}` | No |
-| none | 422 | `{"detail": [{"type": "missing", "loc": ["body", "..."], ...}]}` when a required field is missing | No |
-| varies | 4xx, 502, 503 | `{"detail": {"status": "error", "message": "...", "error_code": ...}}`: the verification source could not complete the call; its status is passed through and `message` varies. Retry later | No |
-| none | 500 | Our side failed. Retry once after a few seconds (this endpoint has no Idempotency-Key); if it persists, write to tech@idto.ai with the request time. | No |
+The messages below are the ones this endpoint returns today, quoted exactly.
 
-Every wrapped `detail` object also carries `tranx_id` and `timestamp`.
+| Code | HTTP | Message | Billed |
+|---|---|---|---|
+| `IDTO_001` | 400 | Invalid input: please enter a valid 10-digit mobile number. | No |
+| `IDTO_001` | 400 | Invalid input: please check the request and retry. (`purpose` or `reference_id` invalid) | No |
+| `IDTO_005` | 400 | User consent is required to proceed. (`consent`, `consent_timestamp` or `consent_method` missing or invalid) | No |
+| `null` | 400 | Insufficient credits for this operation. (your idto balance is too low; recharge and retry) | No |
+| `IDTO_004` | 409 | An identical request is already in progress; retry shortly. | No |
+| `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
+| `IDTO_006` | 429 | Too many requests. Please wait and retry. | No |
+| `IDTO_007` | 500 | Something went wrong. Please try again shortly. | No |
+| `IDTO_002` | 502 | Verification could not be completed. Please retry. (the source answered with a value idto could not use) | No |
+| `IDTO_003` | 502 | Verification could not be completed. Please retry. (the source answer was missing a value) | No |
+| `IDTO_008` | 503 | Service temporarily unavailable. Please retry shortly. | No |
+| `IDTO_008` | 504 | Service is taking longer than usual. Please retry. | No |
+
+Fix the input on `IDTO_001` and `IDTO_005`; do not retry them unchanged. Retry `IDTO_002`, `IDTO_003`, `IDTO_004`, `IDTO_006` and `IDTO_008` with backoff. If `IDTO_007` persists, write to tech@idto.ai with the `tranx_id`. `IDTO_002` and `IDTO_003` are specific to this endpoint. Full taxonomy: [v2 error codes](/reference/v2-error-codes).
 
 ## Test scenarios
 
-| Input | Expected result | Billed |
-|---|---|---|
-| A mobile number with a linked PAN | 200, `status: "success"` | Yes |
-| A number with no linked PAN | non-2xx, `{"detail": {...}}` | No |
-| Body without `mobile` | 422 | No |
+| Input | Expected result | HTTP | Billed |
+|---|---|---|---|
+| A number with a linked PAN and valid consent | `lookup_status: "found"` | 200 | Yes |
+| A number with no linked PAN | `lookup_status: "not_found"`, `error_code: null` | 200 | Yes |
+| `mobile_number` as `+91 99999 99999` | same as `9999999999` | 200 | Yes |
+| `mobile_number` as `12345` | `IDTO_001` | 400 | No |
+| `purpose` missing | `IDTO_001` | 400 | No |
+| `consent` as the string `"true"` | `IDTO_005` | 400 | No |
+| `consent_timestamp` without a time zone, for example `2026-12-01T10:15:30` | `IDTO_005` | 400 | No |
 
-Questions about this product are answered in the [Mobile FAQ](/products/mobile/faq).
+The older v1 endpoint is documented at [Mobile to PAN (v1)](/api-reference/mobile/mobile-to-pan-v1). Questions about this product are answered in the [Mobile FAQ](/products/mobile/faq).
+
+---
 
 Was this page helpful? Email us at [tech@idto.ai](mailto:tech@idto.ai?subject=Docs%20feedback%3A%20Find%20the%20PAN%20for%20a%20mobile%20number) with the page link.

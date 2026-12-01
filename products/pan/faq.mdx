@@ -14,9 +14,9 @@ Start with [PAN Validation](/api-reference/pan/pan-validation) if you only need 
 
 No. OCR only reads the card. It returns the number, name, father's name and DOB it could read, and `pan_number` is `null` unless the text it read has a valid PAN shape. Show the values to the user to confirm, then call PAN Validation on the confirmed number to check it against the record.
 
-### Should I move from pan_nsdl or pan_all_in_one to v2?
+### What happened to the v1 PAN endpoints?
 
-For new work, yes. v2 gives you `Idempotency-Key` support, a `billed` flag on every response and one error format. `pan_all_in_one` maps to `pan_detailed`. `pan_nsdl` matches a name and DOB you supply; there is no v2 endpoint with the same match flags today, so keep using it for that check. See [Migrate from v1](/migrate-from-v1).
+The v1 `pan_verification`, `pan_all_in_one`, `pan_detailed` and `pan_nsdl` endpoints are no longer documented. Use [PAN validation](/api-reference/pan/pan-validation) or [PAN detailed](/api-reference/pan/pan-detailed) on v2 for new work: `pan_verification` maps to `pan_validation`; `pan_all_in_one` and v1 `pan_detailed` map to `pan_detailed`. v2 has no name and date of birth match like `pan_nsdl`: compare the name returned by PAN validation or PAN detailed with the name you hold. v2 gives you `Idempotency-Key` support, a `billed` flag on every response and one error format. See [Migrate from v1](/migrate-from-v1).
 
 ## Input and validation
 

@@ -3,7 +3,7 @@
   "info": {
     "title": "idto Verification API",
     "version": "2.0.0",
-    "description": "idto is an identity and KYC verification platform. This API lets you run PAN, Aadhaar, bank account,\nbusiness/GST, vehicle, mobile, employment, credit-bureau, DigiLocker, driving-licence, face-match,\nliveness, document-OCR, address and eSign verifications through a single set of HTTP endpoints,\neither individually or composed into a workflow on the idto dashboard.\n\n## Response envelope (v2)\n\nEvery product under `/v2/verify/*` shares one response contract. A call is charged when it finishes with a 2xx\nresponse whose `status` is `\"success\"`, unless a verification session already pays for that step. A charged\n2xx carries `billed: true`, whether the result is a full match (`error_code: null`, `data` populated) or a\ndefinitive no-record outcome (`error_code` set to an `IDTO_2xx` code, `data: null`). Callers distinguish a full\nmatch from a no-record result by checking `error_code`, never by inspecting `status`: there is no `\"failed\"`\nstatus anywhere in the v2 API.\n\nExceptions to the charge rule: a step that a verification session already pays for returns its 2xx with\n`billed: false`; an idempotent replay returns the stored response and is not charged again; a v1 `202`\n`IDTO_203` handoff is not charged, and the result is charged once when the job completes.\n\nA raised error (any non-2xx response) from `/v2/verify/*` carries `status: \"error\"`, `message`, `error_code`,\n`data: null`, `billed: false` and the legacy string flags `chargeble: \"false\"` and `user_consent: \"false\"`.\n`tranx_id` and `timestamp` are set when the failed call was recorded. Raised errors are\nnever billed; `IDTO_204` (no readable Aadhaar QR found) is an ordinary raised 422. Authentication failures (401, 403) use\nthe framework shape `{\"detail\": \"...\"}` on every endpoint.\n\n## v1 vs v2\n\n`/v2/verify/*` is the current, vendor-agnostic contract described above, used for every product that\nhas been migrated onto it. `/verify/*` (no `/v2` prefix) remains live for products that have not been\nported yet. Because v1 predates the shared envelope, each v1 product's response shape is its own:\nconsult that product's schema and examples rather than assuming the v2 envelope applies. Raised errors on\nv1 use three shapes: `{\"detail\": {...}}` for a failed verification, `{\"detail\": \"...\"}` for authentication and\n`{\"detail\": [...]}` for request validation. Each operation names the shape it uses.\n\n## Asynchronous handoff (v1 employment products)\n\nSome v1 employment and UAN endpoints can answer `202` with `IDTO_203` and a `reference_id` instead of the\nresult. Fetch the result with `GET /verify/result/{reference_id}`. Today staging returns this 202 and\nproduction does not, so handle both a 200 result and a 202 handoff.\n\n## Idempotency\n\nSend an `Idempotency-Key` header (max 255 characters) on any v2 request to make retries safe. If the\nsame key is replayed with an identical request body, the original result is returned without re-running\nthe verification or billing again. If the same key is replayed with a **different** body, the request\nis rejected with `IDTO_010` (422). A request with the same key that is still in flight returns `IDTO_004` (409). The header is optional; omitting it runs every request as new.\n\n## Authentication\n\nEvery request to `/verify/*` and `/v2/verify/*` must include two headers: `X-Client-ID` and\n`X-API-Key`. Both are issued per environment (staging and production credentials are separate and\nnot interchangeable).\n\n## Error Codes\n\n| Code | HTTP | Message |\n|---|---|---|\n| IDTO_001 | 400 or 422 | Invalid input. Please check the request and try again. |\n| IDTO_004 | 409 | Duplicate request. Verification ID already exists. |\n| IDTO_005 | 400 | User consent is required to proceed. |\n| IDTO_006 | 429 | Too many requests. Please wait a moment and retry. (the verification source is limiting requests; idto has no per-key quota) |\n| IDTO_007 | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. |\n| IDTO_008 | 503 | The verification service is momentarily busy. Please retry shortly. |\n| IDTO_009 | 402 | Insufficient credits or balance. Please recharge and try again. |\n| IDTO_010 | 422 | Idempotency-Key was already used with a different request body. |\n| IDTO_101 | 400 | A required parameter is missing from the request. |\n| IDTO_102 | 400 | A required parameter is missing from the request. |\n| IDTO_103 | 503 | This verification could not be completed. Please retry shortly or contact support at tech@idto.ai. |\n| IDTO_201 | 200 | Bank account is invalid or does not exist. |\n| IDTO_202 | 200 | Record is invalid or does not exist. (per-product messages may override this text) |\n| IDTO_203 | 202 | Verification is still in progress. Retrieve the result using reference_id. (v1 asynchronous handoff, not billed) |\n| IDTO_204 | 422 | No readable Aadhaar QR was found in the image. (not billed, like every raised error) |\n| IDTO_205 | 422 | Invalid OTP or session expired. Please request a new OTP. |\n| IDTO_206 | 429 | Maximum OTP attempts exceeded. Please generate a new OTP. |\n| IDTO_207 | 404 | No result found for this reference_id. |\n| IDTO_401 | 400 | The account number provided is invalid. |\n| IDTO_402 | 400 | The IFSC code provided is invalid. |\n| IDTO_403 | 503 | This verification could not be completed. Please retry shortly or contact support at tech@idto.ai. |\n| IDTO_503 | 413 | The image could not be processed. Please try a clearer, smaller image. |\n| IDTO_509 | 500 | Face match could not be completed. Please try again. |\n| IDTO_609 | 500 | Liveness could not be determined. Please try again. |",
+    "description": "idto is an identity and KYC verification platform. This API lets you run PAN, Aadhaar, bank account,\nbusiness/GST, vehicle, mobile, employment, credit-bureau, DigiLocker, driving-licence, face-match,\nliveness, document-OCR, address and eSign verifications through a single set of HTTP endpoints,\neither individually or composed into a workflow on the idto dashboard.\n\n## Response envelope (v2)\n\nEvery product under `/v2/verify/*` shares one response contract. A call is charged when it finishes with a 2xx\nresponse whose `status` is `\"success\"`, unless a verification session already pays for that step. A charged\n2xx carries `billed: true`, whether the result is a full match (`error_code: null`, `data` populated) or a\ndefinitive no-record outcome (`error_code` set to an `IDTO_2xx` code, `data: null`). Callers distinguish a full\nmatch from a no-record result by checking `error_code`, never by inspecting `status`: there is no `\"failed\"`\nstatus anywhere in the v2 API.\n\nExceptions to the charge rule: a step that a verification session already pays for returns its 2xx with\n`billed: false`; an idempotent replay returns the stored response and is not charged again; a v1 `202`\n`IDTO_203` handoff is not charged, and the result is charged once when the job completes.\n\nA raised error (any non-2xx response) from `/v2/verify/*` carries `status: \"error\"`, `message`, `error_code`,\n`data: null`, `billed: false` and the legacy string flags `chargeble: \"false\"` and `user_consent: \"false\"`.\n`tranx_id` and `timestamp` are set when the failed call was recorded. Raised errors are\nnever billed; `IDTO_204` (no readable Aadhaar QR found) is an ordinary raised 422. Authentication failures (401, 403) use\nthe framework shape `{\"detail\": \"...\"}` on every endpoint.\n\n## v1 vs v2\n\n`/v2/verify/*` is the current, vendor-agnostic contract described above, used for every product that\nhas been migrated onto it. `/verify/*` (no `/v2` prefix) remains live for products that have not been\nported yet. Because v1 predates the shared envelope, each v1 product's response shape is its own:\nconsult that product's schema and examples rather than assuming the v2 envelope applies. Raised errors on\nv1 use three shapes: `{\"detail\": {...}}` for a failed verification, `{\"detail\": \"...\"}` for authentication and\n`{\"detail\": [...]}` for request validation. Each operation names the shape it uses.\n\n## Asynchronous handoff (v1 employment products)\n\nSome v1 employment and UAN endpoints can answer `202` with `IDTO_203` and a `reference_id` instead of the\nresult. Fetch the result with `GET /verify/result/{reference_id}`. Today staging returns this 202 and\nproduction does not, so handle both a 200 result and a 202 handoff.\n\n## Idempotency\n\nSend an `Idempotency-Key` header (max 255 characters) on any v2 request to make retries safe. If the\nsame key is replayed with an identical request body, the original result is returned without re-running\nthe verification or billing again. If the same key is replayed with a **different** body, the request\nis rejected with `IDTO_010` (422). A request with the same key that is still in flight returns `IDTO_004` (409). The header is optional; omitting it runs every request as new.\n\n## Authentication\n\nEvery request to `/verify/*` and `/v2/verify/*` must include two headers: `X-Client-ID` and\n`X-API-Key`. Both are issued per environment (staging and production credentials are separate and\nnot interchangeable).\n\n## Error Codes\n\n| Code | HTTP | Message |\n|---|---|---|\n| IDTO_001 | 400 or 422 | Invalid input. Please check the request and try again. |\n| IDTO_004 | 409 | Duplicate request. Verification ID already exists. |\n| IDTO_005 | 400 | User consent is required to proceed. |\n| IDTO_006 | 429 | Too many requests. Please wait a moment and retry. (the verification source is limiting requests; idto has no per-key quota) |\n| IDTO_007 | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. |\n| IDTO_008 | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. |\n| IDTO_009 | 402 | Insufficient credits or balance. Recharge, or ask your account owner to add credits. |\n| IDTO_010 | 422 | Idempotency-Key was already used with a different request body. |\n| IDTO_101 | 400 | A required parameter is missing from the request. |\n| IDTO_102 | 400 | A required parameter is missing from the request. |\n| IDTO_103 | 503 | This verification could not be completed. Please retry shortly or contact support at tech@idto.ai. |\n| IDTO_201 | 200 | Bank account is invalid or does not exist. |\n| IDTO_202 | 200 | Record is invalid or does not exist. (per-product messages may override this text) |\n| IDTO_203 | 202 | Verification is still in progress. Retrieve the result using reference_id. (v1 asynchronous handoff, not billed) |\n| IDTO_204 | 422 | No readable Aadhaar QR was found in the image. (not billed, like every raised error) |\n| IDTO_205 | 422 | Invalid OTP or session expired. Please request a new OTP. |\n| IDTO_206 | 429 | Maximum OTP attempts exceeded. Please generate a new OTP. |\n| IDTO_207 | 404 | No result found for this reference_id. |\n| IDTO_401 | 400 | The account number provided is invalid. |\n| IDTO_402 | 400 | The IFSC code provided is invalid. |\n| IDTO_403 | 503 | This verification could not be completed. Please retry shortly or contact support at tech@idto.ai. |\n| IDTO_503 | 413 | The image could not be processed. Please try a clearer, smaller image. |\n| IDTO_509 | 500 | Face match could not be completed. Please try again. |\n| IDTO_609 | 500 | Liveness could not be determined. Please try again. |",
     "contact": {
       "name": "idto Support",
       "email": "tech@idto.ai"
@@ -1797,6 +1797,457 @@
         "required": [
           "detail"
         ]
+      },
+      "VehicleRcV2Data": {
+        "type": "object",
+        "description": "Every key is always present. Text is upper-cased and dates are `YYYY-MM-DD`; a value the registry does not hold is `null`. `extras` is filled only where the serving source has the value.",
+        "properties": {
+          "reg_no": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "class": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chassis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "engine": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_manufacturer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_colour": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "norms_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_count": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_father_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mobile_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status_as_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reg_authority": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reg_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_manufacturing_month_year": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc_expiry_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_tax_upto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_insurance_company_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_insurance_upto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_insurance_policy_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc_financer": {},
+          "present_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permanent_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_cubic_capacity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gross_vehicle_weight": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unladen_weight": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc_standard_cap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_cylinders_no": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_seat_capacity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_sleeper_capacity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle_standing_capacity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wheelbase": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pucc_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pucc_upto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blacklist_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blacklist_details": {},
+          "challan_details": {},
+          "permit_issue_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permit_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permit_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permit_valid_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permit_valid_upto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "non_use_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "non_use_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "non_use_to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "national_permit_number": {},
+          "national_permit_upto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "national_permit_issued_by": {},
+          "is_commercial": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "noc_details": {},
+          "split_present_address": {},
+          "split_permanent_address": {},
+          "extras": {
+            "type": "object",
+            "properties": {
+              "vehicle_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rto_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "financed": {}
+            }
+          }
+        },
+        "required": [
+          "reg_no",
+          "class",
+          "chassis",
+          "engine",
+          "vehicle_manufacturer_name",
+          "model",
+          "vehicle_colour",
+          "type",
+          "norms_type",
+          "body_type",
+          "owner_count",
+          "owner",
+          "owner_father_name",
+          "mobile_number",
+          "rc_status",
+          "status_as_on",
+          "reg_authority",
+          "reg_date",
+          "vehicle_manufacturing_month_year",
+          "rc_expiry_date",
+          "vehicle_tax_upto",
+          "vehicle_insurance_company_name",
+          "vehicle_insurance_upto",
+          "vehicle_insurance_policy_number",
+          "rc_financer",
+          "present_address",
+          "permanent_address",
+          "vehicle_cubic_capacity",
+          "gross_vehicle_weight",
+          "unladen_weight",
+          "vehicle_category",
+          "rc_standard_cap",
+          "vehicle_cylinders_no",
+          "vehicle_seat_capacity",
+          "vehicle_sleeper_capacity",
+          "vehicle_standing_capacity",
+          "wheelbase",
+          "pucc_number",
+          "pucc_upto",
+          "blacklist_status",
+          "blacklist_details",
+          "challan_details",
+          "permit_issue_date",
+          "permit_number",
+          "permit_type",
+          "permit_valid_from",
+          "permit_valid_upto",
+          "non_use_status",
+          "non_use_from",
+          "non_use_to",
+          "national_permit_number",
+          "national_permit_upto",
+          "national_permit_issued_by",
+          "is_commercial",
+          "noc_details",
+          "split_present_address",
+          "split_permanent_address",
+          "extras"
+        ]
+      },
+      "MobileToPanV2Data": {
+        "type": "object",
+        "properties": {
+          "lookup_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_found"
+            ]
+          },
+          "pan_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "PAN linked to the mobile number."
+          },
+          "pan_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name on the PAN, upper-cased."
+          },
+          "dob": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date of birth, `YYYY-MM-DD`."
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "individual",
+              "company",
+              "huf",
+              "firm",
+              "aop",
+              "trust",
+              "boi",
+              "government",
+              "local_authority",
+              "ajp",
+              null
+            ],
+            "description": "Holder type, read from the fourth character of the PAN."
+          },
+          "mobile_number": {
+            "type": "string",
+            "description": "The queried number, masked to its last 4 digits."
+          }
+        },
+        "required": [
+          "lookup_status",
+          "pan_number",
+          "pan_name",
+          "dob",
+          "category",
+          "mobile_number"
+        ]
       }
     },
     "responses": {
@@ -1863,7 +2314,7 @@
                 "summary": "Insufficient credits",
                 "value": {
                   "status": "error",
-                  "message": "Insufficient credits or balance. Please recharge and try again.",
+                  "message": "Insufficient credits or balance. Recharge, or ask your account owner to add credits.",
                   "error_code": "IDTO_009",
                   "data": null,
                   "billed": false,
@@ -1911,7 +2362,7 @@
                 "summary": "Service busy",
                 "value": {
                   "status": "error",
-                  "message": "The verification service is momentarily busy. Please retry shortly.",
+                  "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                   "error_code": "IDTO_008",
                   "data": null,
                   "billed": false,
@@ -2913,7 +3364,7 @@
                     "summary": "Bank network or service busy, IDTO_008",
                     "value": {
                       "status": "error",
-                      "message": "The verification service is momentarily busy. Please retry shortly.",
+                      "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                       "error_code": "IDTO_008",
                       "data": null,
                       "billed": false,
@@ -7488,6 +7939,30 @@
                       "chargeble": "false",
                       "user_consent": "false"
                     }
+                  },
+                  "under_age": {
+                    "summary": "Under minimum age",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input: The date of birth is below the minimum age for a driving licence. Please check and retry.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false"
+                    }
+                  },
+                  "separators": {
+                    "summary": "Only spaces and hyphens",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input: licence_number is empty after removing spaces and hyphens. Please check and retry.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false"
+                    }
                   }
                 }
               }
@@ -7503,7 +7978,8 @@
                 "properties": {
                   "licence_number": {
                     "type": "string",
-                    "example": "KA0120200000001"
+                    "example": "KA0120200000001",
+                    "description": "Spaces and hyphens are removed and letters upper-cased first. At least 8 letters and digits; a licence that contains `/` needs at least 13 characters, every other character a letter or digit."
                   },
                   "dob": {
                     "type": "string",
@@ -10423,10 +10899,56 @@
             "$ref": "#/components/responses/RateLimited429"
           },
           "500": {
-            "$ref": "#/components/responses/ServiceConfigError500"
+            "description": "A service configuration issue on idto's side. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "Config error",
+                    "value": {
+                      "status": "error",
+                      "message": "Verification could not be completed due to a service configuration issue. Please contact support",
+                      "error_code": "IDTO_007",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "503": {
-            "$ref": "#/components/responses/ServiceBusy503"
+            "description": "The Aadhaar source is down or not responding. Retry later. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "Source down",
+                    "value": {
+                      "status": "error",
+                      "message": "The verification service is facing downtime due to issues from the source. Please try again later or contact support",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -10569,10 +11091,56 @@
             }
           },
           "500": {
-            "$ref": "#/components/responses/ServiceConfigError500"
+            "description": "A service configuration issue on idto's side. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "Config error",
+                    "value": {
+                      "status": "error",
+                      "message": "Verification could not be completed due to a service configuration issue. Please contact support",
+                      "error_code": "IDTO_007",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "503": {
-            "$ref": "#/components/responses/ServiceBusy503"
+            "description": "The Aadhaar source is down or not responding. Retry later. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "Source down",
+                    "value": {
+                      "status": "error",
+                      "message": "The verification service is facing downtime due to issues from the source. Please try again later or contact support",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "200": {
             "description": "OTP accepted; the Aadhaar demographic record was retrieved. This product has no IDTO_202 no-record outcome.",
@@ -10913,385 +11481,6 @@
         ]
       }
     },
-    "/verify/pan_all_in_one": {
-      "post": {
-        "tags": [
-          "PAN"
-        ],
-        "summary": "Full PAN record (v1)",
-        "description": "Returns the KYC record on file for a PAN: name, address, masked Aadhaar, contact details, gender, DOB and Aadhaar link status. v1 endpoint: no `Idempotency-Key` support, so a retried call can be charged twice. For new integrations use `POST /v2/verify/pan_detailed`.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
-        "security": [
-          {
-            "ClientIdAuth": [],
-            "ApiKeyAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "pan_number"
-                ],
-                "properties": {
-                  "pan_number": {
-                    "type": "string",
-                    "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
-                    "example": "ABCDE1234F"
-                  },
-                  "user_id": {
-                    "type": "string",
-                    "description": "Your own reference for the end user."
-                  }
-                }
-              },
-              "examples": {
-                "basic": {
-                  "summary": "Fetch the PAN record",
-                  "value": {
-                    "pan_number": "ABCDE1234F"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The call completed. Charged only when `status` is `success`; a `failed` result is not charged.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "pan_number": {
-                      "type": "string"
-                    },
-                    "full_name": {
-                      "type": "string"
-                    },
-                    "full_name_split": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      },
-                      "description": "First, middle (empty), last."
-                    },
-                    "masked_aadhaar": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "address": {
-                      "type": "object",
-                      "properties": {
-                        "line_1": {
-                          "type": "string"
-                        },
-                        "line_2": {
-                          "type": "string"
-                        },
-                        "street_name": {
-                          "type": "string"
-                        },
-                        "zip": {
-                          "type": "string"
-                        },
-                        "city": {
-                          "type": "string"
-                        },
-                        "state": {
-                          "type": "string"
-                        },
-                        "country": {
-                          "type": "string"
-                        },
-                        "full": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "email": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "phone_number": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "gender": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "First letter of the gender on record."
-                    },
-                    "dob": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "`YYYY-MM-DD`."
-                    },
-                    "aadhaar_linked": {
-                      "type": [
-                        "boolean",
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "tax": {
-                      "type": "boolean"
-                    },
-                    "category": {
-                      "type": "string",
-                      "description": "`person` for individuals, else the holder type in lower case."
-                    },
-                    "din_info": {
-                      "type": "object",
-                      "properties": {
-                        "din": {
-                          "type": "string"
-                        },
-                        "dinAllocationDate": {
-                          "type": "string"
-                        },
-                        "company_list": {
-                          "type": "array",
-                          "items": {
-                            "type": "object"
-                          }
-                        }
-                      }
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "success",
-                        "failed"
-                      ]
-                    },
-                    "tranx_id": {
-                      "type": "string",
-                      "description": "idto transaction id for this call."
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "chargeble": {
-                      "type": "string",
-                      "enum": [
-                        "true"
-                      ],
-                      "description": "Present and `\"true\"` only when the call was charged."
-                    },
-                    "user_consent": {
-                      "type": "string",
-                      "enum": [
-                        "true"
-                      ],
-                      "description": "Present and `\"true\"` only when the call was charged."
-                    }
-                  }
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Record found, charged",
-                    "value": {
-                      "pan_number": "ABCDE1234F",
-                      "full_name": "RAHUL SHARMA",
-                      "full_name_split": [
-                        "RAHUL",
-                        "",
-                        "SHARMA"
-                      ],
-                      "masked_aadhaar": "XXXXXXXX1234",
-                      "address": {
-                        "line_1": "12 SAMPLE STREET",
-                        "line_2": "SAMPLE AREA",
-                        "street_name": "SAMPLE STREET",
-                        "zip": "560001",
-                        "city": "BENGALURU",
-                        "state": "KARNATAKA",
-                        "country": "INDIA",
-                        "full": "12 SAMPLE STREET, SAMPLE AREA, BENGALURU, KARNATAKA-560001"
-                      },
-                      "email": "rahul.sharma@example.com",
-                      "tax": false,
-                      "phone_number": "9999999999",
-                      "gender": "M",
-                      "dob": "1990-01-01",
-                      "aadhaar_linked": true,
-                      "category": "person",
-                      "din_info": {
-                        "din": "",
-                        "dinAllocationDate": "",
-                        "company_list": []
-                      },
-                      "status": "success",
-                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                      "timestamp": "2026-09-14T10:15:30Z",
-                      "chargeble": "true",
-                      "user_consent": "true"
-                    }
-                  },
-                  "failed": {
-                    "summary": "PAN not valid, not charged",
-                    "value": {
-                      "pan_number": "ABCDE1234F",
-                      "full_name": "RAHUL SHARMA",
-                      "full_name_split": [
-                        "RAHUL",
-                        "",
-                        "SHARMA"
-                      ],
-                      "masked_aadhaar": "XXXXXXXX1234",
-                      "address": {
-                        "line_1": "12 SAMPLE STREET",
-                        "line_2": "SAMPLE AREA",
-                        "street_name": "SAMPLE STREET",
-                        "zip": "560001",
-                        "city": "BENGALURU",
-                        "state": "KARNATAKA",
-                        "country": "INDIA",
-                        "full": "12 SAMPLE STREET, SAMPLE AREA, BENGALURU, KARNATAKA-560001"
-                      },
-                      "email": "rahul.sharma@example.com",
-                      "tax": false,
-                      "phone_number": "9999999999",
-                      "gender": "M",
-                      "dob": "1990-01-01",
-                      "aadhaar_linked": true,
-                      "category": "person",
-                      "din_info": {
-                        "din": "",
-                        "dinAllocationDate": "",
-                        "company_list": []
-                      },
-                      "status": "failed",
-                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                      "timestamp": "2026-09-14T10:15:30Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`pan_number` is not a valid PAN format. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
-                },
-                "examples": {
-                  "bad_format": {
-                    "summary": "Bad PAN format",
-                    "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "PAN is missing / invalid in the request",
-                        "error_code": "001",
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "The `X-Client-ID` and `X-API-Key` pair is missing or not recognised. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "examples": {
-                  "missing_keys": {
-                    "summary": "Credentials missing or invalid",
-                    "value": {
-                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "A required body field is missing or has the wrong type. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                },
-                "examples": {
-                  "missing_field": {
-                    "summary": "Required field missing",
-                    "value": {
-                      "detail": [
-                        {
-                          "type": "missing",
-                          "loc": [
-                            "body",
-                            "pan_number"
-                          ],
-                          "msg": "Field required",
-                          "input": {}
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "idto has no per-key request quota. Here a 429 means the verification source is limiting requests; this v1 endpoint reports it as `error_code: \"006\"`. Retry with backoff. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
-                },
-                "examples": {
-                  "rate_limited": {
-                    "summary": "Rate limited",
-                    "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "Too many requests at the moment. Please wait and retry",
-                        "error_code": "006",
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The verification source could not complete the call. Its HTTP status is passed through (for example 401, 403, 409, 422 or 502). The body is not part of the contract; retry later. Not billed."
-          }
-        }
-      }
-    },
     "/v2/verify/pan_detailed": {
       "post": {
         "tags": [
@@ -11620,287 +11809,6 @@
             }
           }
         ]
-      }
-    },
-    "/verify/pan_nsdl": {
-      "post": {
-        "tags": [
-          "PAN"
-        ],
-        "summary": "Match name and DOB against a PAN (v1)",
-        "description": "Checks a PAN and tells you whether the name and date of birth you hold match the PAN record, plus PAN status and Aadhaar seeding. v1 endpoint: no `Idempotency-Key` support, so a retried call can be charged twice.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
-        "security": [
-          {
-            "ClientIdAuth": [],
-            "ApiKeyAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "pan_number",
-                  "name",
-                  "dob"
-                ],
-                "properties": {
-                  "pan_number": {
-                    "type": "string",
-                    "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
-                    "example": "ABCDE1234F"
-                  },
-                  "name": {
-                    "type": "string",
-                    "description": "Name to match against the PAN record.",
-                    "example": "RAHUL SHARMA"
-                  },
-                  "dob": {
-                    "type": "string",
-                    "description": "Date of birth to match.",
-                    "example": "1990-01-01"
-                  },
-                  "user_id": {
-                    "type": "string",
-                    "description": "Your own reference for the end user."
-                  }
-                }
-              },
-              "examples": {
-                "basic": {
-                  "summary": "Match name and DOB",
-                  "value": {
-                    "pan_number": "ABCDE1234F",
-                    "name": "RAHUL SHARMA",
-                    "dob": "1990-01-01"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The call completed. Charged only when `status` is `success`; a `failed` result is not charged.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "pan": {
-                      "type": "string"
-                    },
-                    "name_input": {
-                      "type": "string"
-                    },
-                    "dob_input": {
-                      "type": "string"
-                    },
-                    "pan_status": {
-                      "type": "string"
-                    },
-                    "name_match": {
-                      "type": "boolean"
-                    },
-                    "dob_match": {
-                      "type": "boolean"
-                    },
-                    "pan_type": {
-                      "type": "null"
-                    },
-                    "aadhaar_seeding": {
-                      "type": "boolean"
-                    },
-                    "aadhaar_seeding_description": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "success",
-                        "failed"
-                      ]
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "tranx_id": {
-                      "type": "string",
-                      "description": "idto transaction id for this call."
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "chargeble": {
-                      "type": "string",
-                      "enum": [
-                        "true"
-                      ],
-                      "description": "Present and `\"true\"` only when the call was charged."
-                    },
-                    "user_consent": {
-                      "type": "string",
-                      "enum": [
-                        "true"
-                      ],
-                      "description": "Present and `\"true\"` only when the call was charged."
-                    }
-                  }
-                },
-                "examples": {
-                  "success": {
-                    "summary": "PAN valid, charged",
-                    "value": {
-                      "pan": "ABCDE1234F",
-                      "name_input": "RAHUL SHARMA",
-                      "dob_input": "1990-01-01",
-                      "pan_status": "VALID",
-                      "name_match": true,
-                      "dob_match": true,
-                      "pan_type": null,
-                      "aadhaar_seeding": true,
-                      "aadhaar_seeding_description": "Aadhaar is linked to PAN",
-                      "status": "success",
-                      "message": "PAN verification successful",
-                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                      "timestamp": "2026-09-14T10:15:30Z",
-                      "chargeble": "true",
-                      "user_consent": "true"
-                    }
-                  },
-                  "failed": {
-                    "summary": "PAN not valid, not charged",
-                    "value": {
-                      "pan": "ABCDE1234F",
-                      "name_input": "RAHUL SHARMA",
-                      "dob_input": "1990-01-01",
-                      "pan_status": "INVALID",
-                      "name_match": false,
-                      "dob_match": false,
-                      "pan_type": null,
-                      "aadhaar_seeding": false,
-                      "aadhaar_seeding_description": null,
-                      "status": "failed",
-                      "message": "PAN verification failed",
-                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                      "timestamp": "2026-09-14T10:15:30Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`pan_number` is not a valid PAN format. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
-                },
-                "examples": {
-                  "bad_format": {
-                    "summary": "Bad PAN format",
-                    "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "PAN is missing or invalid.",
-                        "error_code": "001",
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "The `X-Client-ID` and `X-API-Key` pair is missing or not recognised. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "examples": {
-                  "missing_keys": {
-                    "summary": "Credentials missing or invalid",
-                    "value": {
-                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "A required body field is missing or has the wrong type. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                },
-                "examples": {
-                  "missing_field": {
-                    "summary": "Required field missing",
-                    "value": {
-                      "detail": [
-                        {
-                          "type": "missing",
-                          "loc": [
-                            "body",
-                            "pan_number"
-                          ],
-                          "msg": "Field required",
-                          "input": {}
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "idto has no per-key request quota. Here a 429 means the verification source is limiting requests; this v1 endpoint reports it as `error_code: \"006\"`. Retry with backoff. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
-                },
-                "examples": {
-                  "rate_limited": {
-                    "summary": "Rate limited",
-                    "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "Too many requests at the moment. Please wait and retry",
-                        "error_code": "006",
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The verification source could not complete the call. Its HTTP status is passed through (for example 401, 403, 409, 422 or 502). The body is not part of the contract; retry later. Not billed."
-          }
-        }
       }
     },
     "/v2/verify/pan_ocr": {
@@ -12267,7 +12175,7 @@
                       "data": {
                         "pan_name": "RAHUL SHARMA",
                         "pan_number": "ABCDE1234F",
-                        "pan_status": "Active",
+                        "pan_status": "Valid",
                         "category": "individual"
                       },
                       "billed": true,
@@ -13340,7 +13248,7 @@
             }
           },
           "502": {
-            "description": "The reading source could not complete the call. Its HTTP status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not charged."
+            "description": "The reading source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not charged."
           },
           "401": {
             "description": "The `X-Client-ID` and `X-API-Key` pair is missing or not recognised. Not billed.",
@@ -13819,7 +13727,7 @@
                     "value": {
                       "detail": {
                         "status": "error",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null,
                         "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
@@ -14367,7 +14275,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -16575,7 +16483,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -16974,7 +16882,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -17214,7 +17122,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -17484,7 +17392,7 @@
             "description": "Our side failed. The body is not part of the contract; retry once after a few seconds (this endpoint has no Idempotency-Key). Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose `message` varies. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose `message` varies. Retry later. Not billed."
           }
         }
       }
@@ -23269,7 +23177,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -23582,7 +23490,7 @@
                     "value": {
                       "detail": {
                         "status": "failed",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null
                       }
@@ -23841,7 +23749,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           },
           "503": {
             "description": "idto is at capacity for this check. Retry after the `Retry-After` seconds. Not billed.",
@@ -23865,7 +23773,7 @@
                     "value": {
                       "detail": {
                         "status": "failed",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null
                       }
@@ -24083,7 +23991,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -24356,7 +24264,7 @@
             "description": "No toll record for this vehicle (`error_code` `103`). The rest of the body comes from the source and is not part of the contract. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -25445,7 +25353,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -25755,7 +25663,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -26030,7 +25938,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -26273,7 +26181,7 @@
                     "value": {
                       "detail": {
                         "status": "error",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null,
                         "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
@@ -26594,7 +26502,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           },
           "503": {
             "description": "idto is at capacity for this check. Retry after the `Retry-After` seconds. Not billed.",
@@ -26618,7 +26526,7 @@
                     "value": {
                       "detail": {
                         "status": "failed",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null
                       }
@@ -26839,7 +26747,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -26869,8 +26777,9 @@
                 "properties": {
                   "mobile": {
                     "type": "string",
-                    "description": "10-digit mobile number.",
-                    "example": "9999999999"
+                    "description": "10-digit Indian mobile number starting with 6, 7, 8 or 9. Leading and trailing spaces are trimmed.",
+                    "example": "9999999999",
+                    "pattern": "^[6-9][0-9]{9}$"
                   },
                   "user_id": {
                     "type": "string",
@@ -26967,20 +26876,25 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/V1WrappedError"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "detail": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "examples": {
                   "missing": {
-                    "summary": "Mobile empty",
+                    "summary": "Not a valid Indian mobile",
                     "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "mobile is required",
-                        "error_code": null,
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
+                      "detail": "mobile must be a 10-digit Indian mobile number starting with 6, 7, 8 or 9"
                     }
                   },
                   "credits": {
@@ -27033,7 +26947,7 @@
             "description": "A required body field is missing or has the wrong type. `detail` is a string naming the field. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -27527,7 +27441,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -27812,7 +27726,7 @@
             "description": "Our side failed. The body is not part of the contract; retry once after a few seconds (this endpoint has no Idempotency-Key). Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose `message` varies. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose `message` varies. Retry later. Not billed."
           }
         }
       }
@@ -28013,7 +27927,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -28243,7 +28157,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -28492,7 +28406,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -28721,7 +28635,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -28948,7 +28862,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -29424,7 +29338,7 @@
                     "value": {
                       "detail": {
                         "status": "error",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null,
                         "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
@@ -29602,7 +29516,7 @@
                     "value": {
                       "detail": {
                         "status": "error",
-                        "message": "Insufficient credits or balance. Please recharge and try again.",
+                        "message": "Insufficient credits or balance. Recharge, or ask your account owner to add credits.",
                         "error_code": "IDTO_009",
                         "data": null,
                         "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
@@ -29652,7 +29566,7 @@
                     "value": {
                       "detail": {
                         "status": "error",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please try again later or contact support",
                         "error_code": "IDTO_008",
                         "data": null,
                         "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
@@ -30098,7 +30012,7 @@
                     "value": {
                       "detail": {
                         "status": "error",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please try again later or contact support",
                         "error_code": "IDTO_008",
                         "data": null,
                         "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
@@ -30158,393 +30072,6 @@
           },
           "500": {
             "description": "Our side failed. The body is not part of the contract. Retry once after a few seconds; this endpoint has no Idempotency-Key, so a retry can be charged again if the first call went through. Not billed."
-          }
-        }
-      }
-    },
-    "/verify/pan_detailed": {
-      "post": {
-        "tags": [
-          "PAN"
-        ],
-        "summary": "Read the detailed PAN profile (v1)",
-        "description": "Returns the PAN holder's profile: name, date of birth, gender, masked Aadhaar, Aadhaar link status, address and contact details. v1 endpoint: no `Idempotency-Key` support, so a retried call can be charged twice.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
-        "security": [
-          {
-            "ClientIdAuth": [],
-            "ApiKeyAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "pan_number": {
-                    "type": "string",
-                    "description": "PAN to look up.",
-                    "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
-                    "example": "ABCDE1234F"
-                  },
-                  "user_id": {
-                    "type": "string",
-                    "description": "Your own reference for the end user."
-                  }
-                },
-                "required": [
-                  "pan_number"
-                ]
-              },
-              "examples": {
-                "basic": {
-                  "summary": "Look up a PAN",
-                  "value": {
-                    "pan_number": "ABCDE1234F"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The call completed. Charged only when `status` is `success`; a `failed` result is not charged.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "description": "`success`, or `failed` when the PAN is not valid."
-                    },
-                    "pan_number": {
-                      "type": "string"
-                    },
-                    "full_name": {
-                      "type": "string"
-                    },
-                    "full_name_split": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      },
-                      "description": "First, middle and last name. A part the source does not return is an empty string."
-                    },
-                    "dob": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Date of birth, `YYYY-MM-DD`."
-                    },
-                    "gender": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "masked_aadhaar": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "aadhaar_linked": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ]
-                    },
-                    "email": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "phone_number": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "tax": {
-                      "type": "boolean"
-                    },
-                    "category": {
-                      "type": "string",
-                      "description": "`person` for an individual PAN, otherwise the holder type in lower case."
-                    },
-                    "address": {
-                      "type": "object",
-                      "properties": {
-                        "line_1": {
-                          "type": "string"
-                        },
-                        "line_2": {
-                          "type": "string"
-                        },
-                        "street_name": {
-                          "type": "string"
-                        },
-                        "city": {
-                          "type": "string"
-                        },
-                        "state": {
-                          "type": "string"
-                        },
-                        "zip": {
-                          "type": "string"
-                        },
-                        "country": {
-                          "type": "string"
-                        },
-                        "full": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "din_info": {
-                      "type": "object",
-                      "properties": {
-                        "din": {
-                          "type": "string"
-                        },
-                        "dinAllocationDate": {
-                          "type": "string"
-                        },
-                        "company_list": {
-                          "type": "array",
-                          "items": {
-                            "type": "object"
-                          }
-                        }
-                      }
-                    },
-                    "tranx_id": {
-                      "type": "string",
-                      "description": "idto transaction id for this call."
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "description": "When the call was recorded."
-                    },
-                    "chargeble": {
-                      "type": "string",
-                      "enum": [
-                        "true"
-                      ],
-                      "description": "Present and `\"true\"` only when the call was charged."
-                    },
-                    "user_consent": {
-                      "type": "string",
-                      "enum": [
-                        "true"
-                      ],
-                      "description": "Present and `\"true\"` only when the call was charged."
-                    }
-                  },
-                  "required": [
-                    "status"
-                  ]
-                },
-                "examples": {
-                  "success": {
-                    "summary": "PAN found, charged",
-                    "value": {
-                      "pan_number": "ABCDE1234F",
-                      "full_name": "RAHUL SHARMA",
-                      "full_name_split": [
-                        "RAHUL",
-                        "",
-                        "SHARMA"
-                      ],
-                      "masked_aadhaar": "XXXXXXXX1234",
-                      "address": {
-                        "line_1": "12 SAMPLE STREET",
-                        "line_2": "SAMPLE AREA",
-                        "street_name": "SAMPLE STREET",
-                        "zip": "560001",
-                        "city": "BENGALURU",
-                        "state": "KARNATAKA",
-                        "country": "INDIA",
-                        "full": "12 SAMPLE STREET, SAMPLE AREA, BENGALURU, KARNATAKA-560001"
-                      },
-                      "email": "rahul.sharma@example.com",
-                      "tax": false,
-                      "phone_number": "9999999999",
-                      "gender": "M",
-                      "dob": "1990-01-01",
-                      "aadhaar_linked": true,
-                      "category": "person",
-                      "din_info": {
-                        "din": "",
-                        "dinAllocationDate": "",
-                        "company_list": []
-                      },
-                      "status": "success",
-                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                      "timestamp": "2026-09-14T10:15:30Z",
-                      "chargeble": "true",
-                      "user_consent": "true"
-                    }
-                  },
-                  "failed": {
-                    "summary": "PAN not valid, not charged",
-                    "value": {
-                      "pan_number": "ABCDE1234F",
-                      "full_name": null,
-                      "full_name_split": [
-                        null,
-                        "",
-                        null
-                      ],
-                      "masked_aadhaar": null,
-                      "address": {
-                        "line_1": "",
-                        "line_2": "",
-                        "street_name": "",
-                        "zip": "",
-                        "city": "",
-                        "state": "",
-                        "country": "",
-                        "full": ""
-                      },
-                      "email": null,
-                      "tax": false,
-                      "phone_number": null,
-                      "gender": null,
-                      "dob": null,
-                      "aadhaar_linked": null,
-                      "category": "",
-                      "din_info": {
-                        "din": "",
-                        "dinAllocationDate": "",
-                        "company_list": []
-                      },
-                      "status": "failed",
-                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                      "timestamp": "2026-09-14T10:15:30Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`pan_number` is not a valid PAN format. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
-                },
-                "examples": {
-                  "bad_format": {
-                    "summary": "Bad PAN format",
-                    "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "PAN is missing / invalid in the request",
-                        "error_code": "001",
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Credentials are missing (`Could not validate credentials`) or the `X-Client-ID` and `X-API-Key` pair is not recognised. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "examples": {
-                  "no_credentials": {
-                    "summary": "No credentials sent",
-                    "value": {
-                      "detail": "Could not validate credentials"
-                    }
-                  },
-                  "bad_pair": {
-                    "summary": "Key pair not recognised",
-                    "value": {
-                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No record for this PAN. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
-                },
-                "examples": {
-                  "no_record": {
-                    "summary": "No record",
-                    "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "No record found for given PAN number",
-                        "error_code": null,
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "A required body field is missing or has the wrong type. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                },
-                "examples": {
-                  "missing_field": {
-                    "summary": "Required field missing",
-                    "value": {
-                      "detail": [
-                        {
-                          "type": "missing",
-                          "loc": [
-                            "body",
-                            "pan_number"
-                          ],
-                          "msg": "Field required",
-                          "input": {}
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
-          },
-          "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -30793,7 +30320,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -31026,7 +30553,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -31250,7 +30777,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -31476,7 +31003,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -31775,251 +31302,7 @@
             "description": "Our side failed. The body is not part of the contract; retry once after a few seconds (this endpoint has no Idempotency-Key). Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose `message` varies. Retry later. Not billed."
-          }
-        }
-      }
-    },
-    "/verify/pan_verification": {
-      "post": {
-        "tags": [
-          "PAN"
-        ],
-        "summary": "Check a PAN and read the holder name (v1)",
-        "description": "Checks a PAN and returns the name on the PAN record, the PAN status and the holder category. v1 endpoint: no `Idempotency-Key` support, so a retried call can be charged twice.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
-        "security": [
-          {
-            "ClientIdAuth": [],
-            "ApiKeyAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "pan_number": {
-                    "type": "string",
-                    "description": "PAN to check.",
-                    "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
-                    "example": "ABCDE1234F"
-                  },
-                  "user_id": {
-                    "type": "string",
-                    "description": "Your own reference for the end user."
-                  }
-                },
-                "required": [
-                  "pan_number"
-                ]
-              },
-              "examples": {
-                "basic": {
-                  "summary": "Check a PAN",
-                  "value": {
-                    "pan_number": "ABCDE1234F"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The call completed and the PAN was found. Charged.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "description": "`success` on this response."
-                    },
-                    "pan_number": {
-                      "type": "string"
-                    },
-                    "full_name": {
-                      "type": "string",
-                      "description": "Name on the PAN record."
-                    },
-                    "dob": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "pan_status": {
-                      "type": "string",
-                      "description": "PAN status as reported by the source."
-                    },
-                    "gender": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "category": {
-                      "type": "string",
-                      "description": "Holder category from the fourth PAN character: individual, company, huf, firm, aop, trust, boi, local_authority, artificial_juridical_person, government or unknown."
-                    },
-                    "tranx_id": {
-                      "type": "string",
-                      "description": "idto transaction id for this call."
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "description": "When the call was recorded."
-                    },
-                    "chargeble": {
-                      "type": "string",
-                      "enum": [
-                        "true"
-                      ],
-                      "description": "Present and `\"true\"` only when the call was charged."
-                    },
-                    "user_consent": {
-                      "type": "string",
-                      "enum": [
-                        "true"
-                      ],
-                      "description": "Present and `\"true\"` only when the call was charged."
-                    }
-                  },
-                  "required": [
-                    "status"
-                  ]
-                },
-                "examples": {
-                  "success": {
-                    "summary": "PAN found, charged",
-                    "value": {
-                      "status": "success",
-                      "pan_number": "ABCDE1234F",
-                      "full_name": "RAHUL SHARMA",
-                      "dob": null,
-                      "pan_status": "VALID",
-                      "gender": null,
-                      "category": "individual",
-                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                      "timestamp": "2026-09-14T10:15:30Z",
-                      "chargeble": "true",
-                      "user_consent": "true"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The PAN is not valid, or the source reports it invalid or deactivated. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
-                },
-                "examples": {
-                  "invalid": {
-                    "summary": "PAN invalid or deactivated",
-                    "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "Invalid PAN or PAN is deactivated/fake",
-                        "error_code": null,
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Credentials are missing (`Could not validate credentials`) or the `X-Client-ID` and `X-API-Key` pair is not recognised. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "examples": {
-                  "no_credentials": {
-                    "summary": "No credentials sent",
-                    "value": {
-                      "detail": "Could not validate credentials"
-                    }
-                  },
-                  "bad_pair": {
-                    "summary": "Key pair not recognised",
-                    "value": {
-                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No record for this PAN. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
-                },
-                "examples": {
-                  "no_record": {
-                    "summary": "No record",
-                    "value": {
-                      "detail": {
-                        "status": "error",
-                        "message": "No record found for given PAN number",
-                        "error_code": null,
-                        "data": null,
-                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
-                        "timestamp": "2026-09-14T10:15:30Z"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "A required body field is missing or has the wrong type. On this endpoint `detail` is a plain-text description, not a list. Not billed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "examples": {
-                  "missing_field": {
-                    "summary": "Required field missing",
-                    "value": {
-                      "detail": "1 validation error for VerifyPanRequest\npan_number\n  Field required [type=missing, input_value={}, input_type=dict]"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
-          },
-          "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose `message` varies. Retry later. Not billed."
           }
         }
       }
@@ -32055,8 +31338,9 @@
                   },
                   "dob": {
                     "type": "string",
-                    "description": "Applicant's date of birth.",
-                    "example": "1990-01-01"
+                    "description": "Applicant's date of birth as `YYYY-MM-DD`, a real calendar date.",
+                    "example": "1990-01-01",
+                    "format": "date"
                   },
                   "user_id": {
                     "type": "string",
@@ -32078,7 +31362,7 @@
         },
         "responses": {
           "200": {
-            "description": "The passport application was found. Charged.",
+            "description": "The lookup ran. Charged. On the `data.passport_data` layout, a definitive no-record is also 200 with `status` `success` and `error_code` `IDTO_202`, and is charged.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32163,6 +31447,13 @@
                         "true"
                       ],
                       "description": "Present and `\"true\"` only when the call was charged."
+                    },
+                    "error_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "`IDTO_202` when no record matches (on the `data.passport_data` layout). Absent otherwise."
                     }
                   },
                   "description": "The layout depends on how your account is set up: either the details sit under `data.passport_data`, or they are top-level fields (`file_number`, `full_name`, `dob`, `passport_number`, `date_of_application`, `application_type`)."
@@ -32189,17 +31480,43 @@
                       "chargeble": "true",
                       "user_consent": "true"
                     }
+                  },
+                  "no_record": {
+                    "summary": "No record, charged",
+                    "value": {
+                      "status": "success",
+                      "data": {
+                        "message": "<message from the source>"
+                      },
+                      "error_code": "IDTO_202",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z",
+                      "chargeble": "true",
+                      "user_consent": "true"
+                    }
                   }
                 }
               }
             }
           },
           "400": {
-            "description": "`file_number` or `dob` is empty, or your credit balance is too low. Not charged.",
+            "description": "`dob` is not a real `YYYY-MM-DD` date, `file_number` is empty, the source rejected the file number or date of birth, or your credit balance is too low. Not charged.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/V1WrappedError"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/V1WrappedError"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "detail": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "examples": {
                   "empty": {
@@ -32225,6 +31542,25 @@
                         "data": null,
                         "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
                         "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  },
+                  "bad_dob": {
+                    "summary": "dob not YYYY-MM-DD",
+                    "value": {
+                      "detail": "dob must be a valid date in YYYY-MM-DD format"
+                    }
+                  },
+                  "rejected": {
+                    "summary": "Source rejected the input",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "Invalid file_number or dob",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-12-01T10:15:30Z"
                       }
                     }
                   }
@@ -32730,7 +32066,7 @@
                     "value": {
                       "detail": {
                         "status": "failed",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null
                       }
@@ -33390,7 +32726,7 @@
                     "value": {
                       "detail": {
                         "status": "failed",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null
                       }
@@ -33864,7 +33200,7 @@
                     "value": {
                       "detail": {
                         "status": "failed",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null
                       }
@@ -34203,7 +33539,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -34660,7 +33996,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -35122,7 +34458,7 @@
             "description": "No record for this vehicle (`error_code` `103`). The rest of the body comes from the source and is not part of the contract. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -35359,7 +34695,7 @@
                     "value": {
                       "detail": {
                         "status": "failed",
-                        "message": "The verification service is momentarily busy. Please retry shortly.",
+                        "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                         "error_code": "IDTO_008",
                         "data": null
                       }
@@ -35752,7 +35088,7 @@
             "description": "Our side failed. The body is not part of the contract; retry later. Not billed."
           },
           "502": {
-            "description": "The verification source could not complete the call. Its status is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -36319,7 +35655,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status is passed through (for example 502 or 503) with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           },
           "401": {
             "description": "The `X-Client-ID` and `X-API-Key` pair is missing or not recognised. Not billed.",
@@ -36613,7 +35949,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. Its HTTP status (for example 401, 403, 404, 409, 422, 429, 502 or 503) is passed through with a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
+            "description": "The verification source could not complete the call. It is returned with the source's HTTP status, for example 404, 409, 422, 429, 502 or 503 (a source refusing idto's own access is returned as 500 `IDTO_007` instead), and a `detail` object whose content varies by source and is not part of the contract. Retry later. Not billed."
           }
         }
       }
@@ -38485,6 +37821,1348 @@
           },
           "503": {
             "$ref": "#/components/responses/ServiceBusy503"
+          }
+        }
+      }
+    },
+    "/v2/verify/vehicle_rc": {
+      "post": {
+        "tags": [
+          "Vehicle & RC"
+        ],
+        "summary": "Verify a vehicle registration (RC)",
+        "description": "Looks up a vehicle registration number and returns one fixed set of registration, owner, insurance, tax, permit and fitness fields, whichever source serves the call.\n\nRaised errors use the v2 error envelope (`V2ErrorEnvelope`). Authentication failures return `{\"detail\": \"...\"}`.",
+        "security": [
+          {
+            "ClientIdAuth": [],
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Make retries of this exact request safe. If the same key is replayed with an identical request body, the original result is returned without re-running the verification or billing again. If the same key is replayed with a different body, the request is rejected with `IDTO_010` (422). Omitting this header runs every request as new.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "vehicle_number"
+                ],
+                "properties": {
+                  "vehicle_number": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "example": "KA01AB1234",
+                    "description": "Registration number. Spaces and hyphens are removed and letters are upper-cased, so `KA 01 AB 1234` and `KA-01-AB-1234` are accepted. The result must be 5 to 15 letters or digits."
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "Your own reference for the end user. Optional."
+                  },
+                  "workflow_session_token": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "Pass only when the call is part of an idto workflow session. Optional."
+                  }
+                }
+              },
+              "example": {
+                "vehicle_number": "KA01AB1234"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The lookup ran to a definitive answer. `error_code` `null` is a record, `IDTO_202` is no record. Both are billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "success"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "error_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/VehicleRcV2Data"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "billed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "chargeble": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ]
+                    },
+                    "user_consent": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ]
+                    },
+                    "tranx_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "message",
+                    "error_code",
+                    "data",
+                    "billed"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "RC found",
+                    "value": {
+                      "status": "success",
+                      "message": "Vehicle RC verified successfully.",
+                      "error_code": null,
+                      "data": {
+                        "reg_no": "KA01AB1234",
+                        "class": "MOTOR CAR(LMV)",
+                        "chassis": "MA1SAMPLE00000000",
+                        "engine": "SAMPLE00000",
+                        "vehicle_manufacturer_name": "SAMPLE MOTORS",
+                        "model": "SAMPLE MODEL",
+                        "vehicle_colour": "WHITE",
+                        "type": "PETROL",
+                        "norms_type": "BHARAT STAGE VI",
+                        "body_type": "SEDAN",
+                        "owner_count": "1",
+                        "owner": "RAHUL SHARMA",
+                        "owner_father_name": null,
+                        "mobile_number": null,
+                        "rc_status": "ACTIVE",
+                        "status_as_on": "2026-12-01",
+                        "reg_authority": "BENGALURU RTO, KARNATAKA",
+                        "reg_date": "2020-01-01",
+                        "vehicle_manufacturing_month_year": "12/2019",
+                        "rc_expiry_date": "2035-01-01",
+                        "vehicle_tax_upto": "2035-01-01",
+                        "vehicle_insurance_company_name": "SAMPLE GENERAL INSURANCE",
+                        "vehicle_insurance_upto": "2027-01-01",
+                        "vehicle_insurance_policy_number": "XXXXXXXXXX",
+                        "rc_financer": null,
+                        "present_address": "12 SAMPLE STREET, SAMPLE AREA, BENGALURU, KARNATAKA-560001",
+                        "permanent_address": "12 SAMPLE STREET, SAMPLE AREA, BENGALURU, KARNATAKA-560001",
+                        "vehicle_cubic_capacity": "1199",
+                        "gross_vehicle_weight": "1332",
+                        "unladen_weight": "957",
+                        "vehicle_category": "LMV",
+                        "rc_standard_cap": "0",
+                        "vehicle_cylinders_no": "4",
+                        "vehicle_seat_capacity": "5",
+                        "vehicle_sleeper_capacity": "0",
+                        "vehicle_standing_capacity": "0",
+                        "wheelbase": "2470",
+                        "pucc_number": "XXXXXXXXXX",
+                        "pucc_upto": "2027-01-01",
+                        "blacklist_status": null,
+                        "blacklist_details": [],
+                        "challan_details": [],
+                        "permit_issue_date": null,
+                        "permit_number": null,
+                        "permit_type": null,
+                        "permit_valid_from": null,
+                        "permit_valid_upto": null,
+                        "non_use_status": null,
+                        "non_use_from": null,
+                        "non_use_to": null,
+                        "national_permit_number": null,
+                        "national_permit_upto": null,
+                        "national_permit_issued_by": null,
+                        "is_commercial": false,
+                        "noc_details": null,
+                        "split_present_address": null,
+                        "split_permanent_address": null,
+                        "extras": {
+                          "vehicle_number": null,
+                          "rto_code": null,
+                          "financed": null
+                        }
+                      },
+                      "billed": true,
+                      "chargeble": "true",
+                      "user_consent": "true",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "no_record": {
+                    "summary": "No record",
+                    "value": {
+                      "status": "success",
+                      "message": "No RC record found for the provided vehicle number.",
+                      "error_code": "IDTO_202",
+                      "data": null,
+                      "billed": true,
+                      "chargeble": "true",
+                      "user_consent": "true",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`vehicle_number` is empty or not a valid registration number. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "empty": {
+                    "summary": "Empty",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input: vehicle_number is required. Please check and retry.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "bad": {
+                    "summary": "Not a registration number",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid vehicle number. Please provide a valid RC registration number.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "separators": {
+                    "summary": "Only spaces and hyphens",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input: vehicle_number is empty after removing spaces and hyphens. Please check and retry.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still running, or the source reports a duplicate. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "dup": {
+                    "summary": "Duplicate",
+                    "value": {
+                      "status": "error",
+                      "message": "Duplicate request. Verification ID already exists.",
+                      "error_code": "IDTO_004",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationOrIdempotencyError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited429"
+          },
+          "500": {
+            "description": "A service configuration issue on idto's side. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "config": {
+                    "summary": "Configuration issue",
+                    "value": {
+                      "status": "error",
+                      "message": "Verification could not be completed due to a service configuration issue. Please try again later.",
+                      "error_code": "IDTO_007",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The registry source is down or not responding. Retry later. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "busy": {
+                    "summary": "Source down",
+                    "value": {
+                      "status": "error",
+                      "message": "The verification service is facing downtime due to issues from the source. Please try again later.",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/verify/mobile_to_pan": {
+      "post": {
+        "tags": [
+          "Mobile & UPI"
+        ],
+        "summary": "Find the PAN linked to a mobile number",
+        "description": "Looks up the PAN linked to an Indian mobile number, with the holder's recorded consent. A number with no linked PAN is a billed 200 with `error_code: null` and `data.lookup_status: \"not_found\"`.\n\nRaised errors use the v2 error envelope (`V2ErrorEnvelope`). Authentication failures return `{\"detail\": \"...\"}`.",
+        "security": [
+          {
+            "ClientIdAuth": [],
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Make retries of this exact request safe. If the same key is replayed with an identical request body, the original result is returned without re-running the verification or billing again. If the same key is replayed with a different body, the request is rejected with `IDTO_010` (422). Omitting this header runs every request as new.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mobile_number",
+                  "purpose",
+                  "consent",
+                  "consent_timestamp",
+                  "consent_method"
+                ],
+                "properties": {
+                  "mobile_number": {
+                    "type": "string",
+                    "example": "9999999999",
+                    "description": "Indian mobile number starting 6 to 9. Spaces, hyphens and a `+91`, `91` or `0` prefix are removed first."
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "identity_verification"
+                    ]
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ],
+                    "description": "Must be the boolean `true`."
+                  },
+                  "consent_timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the holder gave consent, ISO 8601 with a time zone offset (for example `2026-12-01T10:15:30+05:30`). Not more than 5 minutes in the future."
+                  },
+                  "consent_method": {
+                    "type": "string",
+                    "enum": [
+                      "otp",
+                      "checkbox"
+                    ]
+                  },
+                  "reference_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                    "description": "Your own reference for this lookup. Optional."
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "description": "Your own reference for the end user. Optional."
+                  },
+                  "workflow_session_token": {
+                    "type": "string",
+                    "description": "Pass only when the call is part of an idto workflow session. Optional."
+                  }
+                }
+              },
+              "example": {
+                "mobile_number": "9999999999",
+                "purpose": "identity_verification",
+                "consent": true,
+                "consent_timestamp": "2026-12-01T10:15:30+05:30",
+                "consent_method": "otp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The lookup completed. Branch on `data.lookup_status`. Both outcomes are billed and carry `error_code: null`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "success"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "error_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/MobileToPanV2Data"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "billed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "chargeble": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ]
+                    },
+                    "user_consent": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ]
+                    },
+                    "tranx_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "message",
+                    "error_code",
+                    "data",
+                    "billed"
+                  ]
+                },
+                "examples": {
+                  "found": {
+                    "summary": "PAN found",
+                    "value": {
+                      "status": "success",
+                      "message": "Mobile to PAN lookup completed successfully.",
+                      "error_code": null,
+                      "data": {
+                        "lookup_status": "found",
+                        "pan_number": "ABCDE1234F",
+                        "pan_name": "RAHUL SHARMA",
+                        "dob": "1990-01-01",
+                        "category": "individual",
+                        "mobile_number": "******9999"
+                      },
+                      "billed": true,
+                      "chargeble": "true",
+                      "user_consent": "true",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "not_found": {
+                    "summary": "No PAN linked",
+                    "value": {
+                      "status": "success",
+                      "message": "Mobile to PAN lookup completed successfully.",
+                      "error_code": null,
+                      "data": {
+                        "lookup_status": "not_found",
+                        "pan_number": null,
+                        "pan_name": null,
+                        "dob": null,
+                        "category": null,
+                        "mobile_number": "******9999"
+                      },
+                      "billed": true,
+                      "chargeble": "true",
+                      "user_consent": "true",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input or consent rejected before the lookup. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "mobile": {
+                    "summary": "Bad mobile",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input: please enter a valid 10-digit mobile number.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "purpose": {
+                    "summary": "Bad purpose or reference_id",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input: please check the request and retry.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "consent": {
+                    "summary": "Consent missing or invalid",
+                    "value": {
+                      "status": "error",
+                      "message": "User consent is required to proceed.",
+                      "error_code": "IDTO_005",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationOrIdempotencyError422"
+          },
+          "429": {
+            "description": "The source is limiting requests. Retry with backoff. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "rate": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "status": "error",
+                      "message": "Too many requests. Please wait and retry.",
+                      "error_code": "IDTO_006",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The lookup could not be completed on idto's side. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "config": {
+                    "summary": "Could not complete",
+                    "value": {
+                      "status": "error",
+                      "message": "Something went wrong. Please try again shortly.",
+                      "error_code": "IDTO_007",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The source answered with a value idto could not use. Retry. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "malformed": {
+                    "summary": "Unusable value",
+                    "value": {
+                      "status": "error",
+                      "message": "Verification could not be completed. Please retry.",
+                      "error_code": "IDTO_002",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "missing": {
+                    "summary": "Value missing",
+                    "value": {
+                      "status": "error",
+                      "message": "Verification could not be completed. Please retry.",
+                      "error_code": "IDTO_003",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The source is down. Retry later. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "down": {
+                    "summary": "Source down",
+                    "value": {
+                      "status": "error",
+                      "message": "Service temporarily unavailable. Please retry shortly.",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The source did not answer in time. Retry. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "timeout": {
+                    "summary": "Timed out",
+                    "value": {
+                      "status": "error",
+                      "message": "Service is taking longer than usual. Please retry.",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verify/bank_statement_pdf/institutions": {
+      "get": {
+        "tags": [
+          "Bank Account"
+        ],
+        "summary": "List bank statement institutions (v1)",
+        "description": "Lists the banks and institutions whose statement PDFs the bank statement flow accepts. v1 endpoint, charged only when `status` is `success`. No `Idempotency-Key` support.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
+        "security": [
+          {
+            "ClientIdAuth": [],
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional institution type filter, passed to the source as given."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`status` `success`: the list is in `data` and the call is charged. `status` `failed`: the source declined, `error_code` is the source's reason code, not charged. The keys inside `data` are the source's own.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "success",
+                        "failed"
+                      ]
+                    },
+                    "message": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "data": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "error_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tranx_id": {
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "type": "string"
+                    },
+                    "chargeble": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ]
+                    },
+                    "user_consent": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "examples": {
+                  "success": {
+                    "summary": "List fetched, charged",
+                    "value": {
+                      "status": "success",
+                      "message": "Institution list fetched",
+                      "data": {},
+                      "error_code": null,
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z",
+                      "chargeble": "true",
+                      "user_consent": "true"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not enough credits, or the product is not enabled on your account. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "credits": {
+                    "summary": "Not enough credits",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "Insufficient credits for this operation.",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-12-01T10:15:30Z"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The `X-Client-ID` and `X-API-Key` pair is missing or not recognised. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "no_keys": {
+                    "summary": "No credentials sent",
+                    "value": {
+                      "detail": "Could not validate credentials"
+                    }
+                  },
+                  "bad_keys": {
+                    "summary": "Credentials not recognised",
+                    "value": {
+                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Our side failed, or the source rejected idto's own access (`error_code` `IDTO_007`). Retry once; if it persists, write to tech@idto.ai with the `tranx_id`. Not billed."
+          },
+          "502": {
+            "description": "The source reply was empty or unreadable. Not billed."
+          }
+        }
+      }
+    },
+    "/verify/company_name_to_cin": {
+      "post": {
+        "tags": [
+          "Business & GST"
+        ],
+        "summary": "Find the CIN for a company name (v1)",
+        "description": "Looks up the Corporate Identification Number (CIN) for a company name. v1 endpoint, charged only when `status` is `success`. No `Idempotency-Key` support.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
+        "security": [
+          {
+            "ClientIdAuth": [],
+            "ApiKeyAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "company_name"
+                ],
+                "properties": {
+                  "company_name": {
+                    "type": "string",
+                    "description": "Registered company name.",
+                    "example": "SAMPLE TECHNOLOGIES PRIVATE LIMITED"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "description": "Your own reference for the end user. Optional."
+                  }
+                }
+              },
+              "example": {
+                "company_name": "SAMPLE TECHNOLOGIES PRIVATE LIMITED"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A match was found. Charged. The keys besides `status`, `tranx_id`, `timestamp`, `chargeble` and `user_consent` are the source's own, returned at the top level.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "tranx_id": {
+                      "type": "string",
+                      "description": "idto transaction id for this call."
+                    },
+                    "timestamp": {
+                      "type": "string"
+                    },
+                    "chargeble": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ],
+                      "description": "Present and `\"true\"` only when the call was charged."
+                    },
+                    "user_consent": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ],
+                      "description": "Present and `\"true\"` only when the call was charged."
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "tranx_id",
+                    "timestamp"
+                  ],
+                  "additionalProperties": true
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Charged",
+                    "value": {
+                      "status": "success",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z",
+                      "chargeble": "true",
+                      "user_consent": "true"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`company_name` empty, not enough credits, or the product is not enabled on your account. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "missing": {
+                    "summary": "Name empty",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "Company name is required",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-12-01T10:15:30Z"
+                      }
+                    }
+                  },
+                  "credits": {
+                    "summary": "Not enough credits",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "Insufficient credits for this operation.",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-12-01T10:15:30Z"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The `X-Client-ID` and `X-API-Key` pair is missing or not recognised. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "no_keys": {
+                    "summary": "No credentials sent",
+                    "value": {
+                      "detail": "Could not validate credentials"
+                    }
+                  },
+                  "bad_keys": {
+                    "summary": "Credentials not recognised",
+                    "value": {
+                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Our side failed, or the source rejected idto's own access (`error_code` `IDTO_007`). Retry once; if it persists, write to tech@idto.ai with the `tranx_id`. Not billed."
+          },
+          "422": {
+            "description": "A required body field is missing or has the wrong type. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "missing_field": {
+                    "summary": "Required field missing",
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "missing",
+                          "loc": [
+                            "body",
+                            "company_name"
+                          ],
+                          "msg": "Field required",
+                          "input": {}
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The verification source could not complete the call. The `detail` object carries the HTTP status and a `message` that varies; retry later. If the source rejects idto's own access, you get 500 with `error_code` `IDTO_007` instead. Not billed."
+          }
+        }
+      }
+    },
+    "/verify/mobile_to_multiple_upi": {
+      "post": {
+        "tags": [
+          "Mobile & UPI"
+        ],
+        "summary": "Find the UPI IDs linked to a mobile number (v1)",
+        "description": "Returns the UPI IDs linked to a mobile number. v1 endpoint, charged only when `status` is `success`. No `Idempotency-Key` support.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
+        "security": [
+          {
+            "ClientIdAuth": [],
+            "ApiKeyAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mobile"
+                ],
+                "properties": {
+                  "mobile": {
+                    "type": "string",
+                    "description": "10-digit mobile number.",
+                    "example": "9999999999"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "description": "Your own reference for the end user. Optional."
+                  }
+                }
+              },
+              "example": {
+                "mobile": "9999999999"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "UPI IDs were found. Charged. `result` is the source's own object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "tranx_id": {
+                      "type": "string",
+                      "description": "idto transaction id for this call."
+                    },
+                    "timestamp": {
+                      "type": "string"
+                    },
+                    "chargeble": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ],
+                      "description": "Present and `\"true\"` only when the call was charged."
+                    },
+                    "user_consent": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ],
+                      "description": "Present and `\"true\"` only when the call was charged."
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "tranx_id",
+                    "timestamp"
+                  ],
+                  "additionalProperties": true
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Charged",
+                    "value": {
+                      "status": "success",
+                      "result": {},
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z",
+                      "chargeble": "true",
+                      "user_consent": "true"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`mobile` empty or rejected by the source, not enough credits, or the product is not enabled on your account. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "credits": {
+                    "summary": "Not enough credits",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "Insufficient credits for this operation.",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-12-01T10:15:30Z"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No UPI ID is linked to this number. Not billed."
+          },
+          "429": {
+            "description": "The source is limiting requests. Retry with backoff. Not billed."
+          },
+          "401": {
+            "description": "The `X-Client-ID` and `X-API-Key` pair is missing or not recognised. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "no_keys": {
+                    "summary": "No credentials sent",
+                    "value": {
+                      "detail": "Could not validate credentials"
+                    }
+                  },
+                  "bad_keys": {
+                    "summary": "Credentials not recognised",
+                    "value": {
+                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Our side failed, or the source rejected idto's own access (`error_code` `IDTO_007`). Retry once; if it persists, write to tech@idto.ai with the `tranx_id`. Not billed."
+          },
+          "422": {
+            "description": "A required body field is missing or has the wrong type. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "missing_field": {
+                    "summary": "Required field missing",
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "missing",
+                          "loc": [
+                            "body",
+                            "mobile"
+                          ],
+                          "msg": "Field required",
+                          "input": {}
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The source failed or returned an unknown result. Retry later. Not billed."
+          },
+          "504": {
+            "description": "The source did not answer in time. Retry later. Not billed."
           }
         }
       }

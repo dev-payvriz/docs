@@ -17,7 +17,7 @@ Use PAN Validation when you hold a PAN and need to know it is real before you co
 ## How to read the result
 
 - `status` is `success` for every completed check, found or not. Branch on `error_code`, never on `status`.
-- `error_code: null` with `data` present: the PAN was found. `data.pan_status` is `Active` for an active PAN.
+- `error_code: null` with `data` present: the PAN was found. `data.pan_status` is `Valid` for a valid PAN. Another status the source reports is returned in title case.
 - `error_code: "IDTO_202"` with `data: null`: no record exists for this PAN. This is a definitive answer and is billed.
 - `billed` tells you whether this call was charged. It is `true` for both outcomes above, and `false` on every error.
 - `user_consent` in the request must be `true`; record the end user's consent before you call.
@@ -40,7 +40,7 @@ Send an `Idempotency-Key` header (up to 255 characters) on every call. If a netw
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
 | `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No |
 | `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
-| `IDTO_008` | 503 | The verification service is momentarily busy. Please retry shortly. | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No |
 
 A missing or wrong `X-Client-ID` / `X-API-Key` pair returns 401 with a `detail` string and is not billed. The full code list is in [v2 error codes](/reference/v2-error-codes).
 
@@ -48,7 +48,7 @@ A missing or wrong `X-Client-ID` / `X-API-Key` pair returns 401 with a `detail` 
 
 | Input | Expected result | Billed |
 |---|---|---|
-| A real, active PAN with `user_consent: true` | 200, `error_code: null`, `data.pan_status: "Active"` | Yes |
+| A real, active PAN with `user_consent: true` | 200, `error_code: null`, `data.pan_status: "Valid"` | Yes |
 | A well-formed PAN that has no record | 200, `error_code: "IDTO_202"`, `data: null` | Yes |
 | `pan_number: ""` | 400, `IDTO_001` | No |
 | `pan_number: "ABCDE12345"` (wrong shape) | 400, `IDTO_001` | No |

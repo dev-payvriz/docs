@@ -37,7 +37,7 @@ This endpoint has no `Idempotency-Key` support. A retried call runs again and ca
 | none | 422 | `{"detail": [{"type": "missing", "loc": ["body", ...], ...}]}` when a field is missing or has the wrong type | No |
 | none | 400 | `{"detail": "PAN number is required"}` (not wrapped) when `pan_number` is an empty string | No |
 | none | 400 | `{"detail": {"status": "error", "message": "Invalid PAN format", ...}}` | No |
-| `IDTO_006`, `IDTO_008`, `IDTO_009` or none | Any 4xx or 5xx | The verification source could not complete the call. Its status is passed through with the wrapped `detail` body; `message` varies. Retry later. | No |
+| `IDTO_006`, `IDTO_008`, `IDTO_009` or none | Any 4xx or 5xx | The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and the wrapped `detail` body; `message` varies. Retry later. | No |
 | none | 500 | Our side failed. The body is not part of the contract; retry once after a few seconds (this endpoint has no Idempotency-Key). If it persists, write to tech@idto.ai with the request time. | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.

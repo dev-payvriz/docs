@@ -1,0 +1,68 @@
+---
+title: "Find the CIN for a company name"
+sidebarTitle: "Company name to CIN (v1)"
+description: "Look up the Corporate Identification Number (CIN) for a registered company name. v1 endpoint, charged only when status is success."
+openapi: "openapi2.0.json POST /verify/company_name_to_cin"
+---
+
+Send a registered company name and get back the CIN on record. Use it when a business gives you its name but not its CIN, then verify the CIN with [CIN verification](/api-reference/business/cin-mca-verification). This is a v1 endpoint: the response is a flat object, not the v2 envelope, and there is no `billed` field.
+
+## Environments
+
+| Environment | Base URL | Notes |
+|---|---|---|
+| Staging | `https://dev.idto.ai` | Keys on request from your idto account manager. Calls reach live sources, so use identities you are authorised to verify. Staging credits are deducted from your staging account. |
+| Production | `https://prod.idto.ai` | Keys from the dashboard after go-live. Billed. |
+
+## Billing
+
+Charged only when the response `status` is `success`. A charged response carries `chargeble` and `user_consent`, both the string `"true"`, spelled exactly as shown. An error response is never charged.
+
+<Warning>
+This endpoint has no `Idempotency-Key` support. A retried call runs again and can be charged twice. Retry only after you have confirmed the first call failed.
+</Warning>
+
+## Request
+
+| Field | Rule |
+|---|---|
+| `company_name` | Required. The registered company name, for example `SAMPLE TECHNOLOGIES PRIVATE LIMITED`. |
+| `user_id` | Optional. Your own reference for the end user. |
+
+## How to read the result
+
+- `status: "success"`: a match was found. The company details are returned as top-level keys next to `status`, `tranx_id` and `timestamp`.
+- When nothing matches, the response is a non-2xx error and is not charged.
+
+<Note>
+Every key other than `status`, `tranx_id`, `timestamp`, `chargeble` and `user_consent` is passed back as the source returns it and is not a fixed contract. Read it defensively and confirm the fields you rely on in staging before go-live.
+</Note>
+
+## Errors
+
+| HTTP | Body | Billed |
+|---|---|---|
+| 400 | `{"detail": {"status": "error", "message": "Company name is required", "error_code": null, ...}}` when `company_name` is empty | No |
+| 400 | Same shape, `message` "Insufficient credits for this operation.": recharge and retry | No |
+| 400 | Same shape, `message` starting `No vendor configured for customer`: this product is not enabled on your account; write to tech@idto.ai | No |
+| 401 | `{"detail": "Could not validate credentials"}` (no keys sent) or `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` (keys not recognised) | No |
+| 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
+| 404 | `{"detail": "Customer not found for this client"}` | No |
+| 422 | `{"detail": [{"type": "missing", "loc": ["body", "company_name"], ...}]}` when `company_name` is missing | No |
+| other 4xx or 5xx | Wrapped `detail` object: the source could not complete the lookup or found no match. The HTTP status and `message` vary. Retry later | No |
+| 500 | Wrapped `detail` object with `error_code` `IDTO_007` when the source refused idto's own access, or our side failed. Retry once; if it persists, write to tech@idto.ai with the request time | No |
+
+Every wrapped `detail` object also carries `tranx_id` and `timestamp`.
+
+## Test scenarios
+
+| Input | Expected result | Billed |
+|---|---|---|
+| The exact registered name of a company | 200, `status: "success"` | Yes |
+| A name with no matching company | non-2xx, `{"detail": {...}}` | No |
+| `company_name` as an empty string | 400 | No |
+| Body without `company_name` | 422 | No |
+
+Questions about this product are answered in the [Business FAQ](/products/business/faq).
+
+Was this page helpful? Email us at [tech@idto.ai](mailto:tech@idto.ai?subject=Docs%20feedback%3A%20Find%20the%20CIN%20for%20a%20company%20name) with the page link.

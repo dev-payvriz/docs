@@ -63,9 +63,9 @@ On staging (`dev.idto.ai`) this endpoint can answer HTTP 202 instead of waiting 
 | `104` | 409 | `{"detail": {"status": "error", ...}}`: the source matched too many records | No |
 | `IDTO_201` | 424 | `{"detail": {"status": "error", "error_code": "IDTO_201", ...}}`: the source found no result | No |
 | none | 502 | `{"detail": {"status": "error", ...}}`: the source returned an empty or unreadable response | No |
-| `IDTO_008` | 503 | `{"detail": {"status": "failed", "message": "The verification service is momentarily busy. Please retry shortly.", "error_code": "IDTO_008", "data": null}}` (not wrapped) when our UAN capacity is busy, or the wrapped body when the source is busy or timed out | No |
+| `IDTO_008` | 503 | `{"detail": {"status": "failed", "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.", "error_code": "IDTO_008", "data": null}}` (not wrapped) when our UAN capacity is busy, or the wrapped body when the source is busy or timed out | No |
 | `IDTO_011` | 503 | `{"detail": {"status": "error", "error_code": "IDTO_011", ...}}`: the source is unavailable | No |
-| the source's result code or none | Any other 4xx or 5xx | The verification source could not complete the call. Its status is passed through with the wrapped `detail` body; `message` varies. Retry later. | No |
+| the source's result code or none | Any other 4xx or 5xx | The verification source could not complete the call. It is returned with the source's HTTP status (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and the wrapped `detail` body; `message` varies. Retry later. | No |
 | none | 500 | Our side failed. The body is not part of the contract; retry once after a few seconds (this endpoint has no Idempotency-Key). If it persists, write to tech@idto.ai with the request time. | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.

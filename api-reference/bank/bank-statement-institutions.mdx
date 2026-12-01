@@ -1,0 +1,48 @@
+---
+title: "List bank statement institutions (v1)"
+sidebarTitle: "Bank Statement: Institutions (v1)"
+description: "List the banks and institutions whose statement PDFs the bank statement flow accepts."
+openapi: "openapi2.0.json GET /verify/bank_statement_pdf/institutions"
+---
+
+Call this before [Start upload](/api-reference/bank/bank-statement-start-upload) to show the user which banks the bank statement flow supports. This is a v1 endpoint: the response is a flat object, not the v2 envelope.
+
+## Environments
+
+| Environment | Base URL | Notes |
+|---|---|---|
+| Staging | `https://dev.idto.ai` | Keys on request from your idto account manager. Staging credits are deducted from your staging account. |
+| Production | `https://prod.idto.ai` | Keys from the dashboard after go-live. Billed. |
+
+## Billing
+
+Charged only when the response `status` is `success`, by the same rule as every v1 call. A charged response carries `chargeble` and `user_consent`, both the string `"true"`. There is no `billed` field on v1. The list changes rarely, so cache it on your side instead of calling it for every user.
+
+A source decline comes back as HTTP 200 with `status: "failed"`, a `message` and an `error_code`, and is not charged. That `error_code` is the source's own reason code, not a stable idto list: branch on `status`.
+
+## Request
+
+| Parameter | Rule |
+|---|---|
+| `type` | Optional query parameter. Filters the list by institution type. |
+
+## How to read the result
+
+- `status: "success"`: the list is in `data`.
+- The keys inside `data` are passed back as the source returns them and are not a fixed contract. Confirm the fields you rely on in staging before go-live.
+
+## Errors
+
+| HTTP | Body | Billed |
+|---|---|---|
+| 400 | `{"detail": {"status": "error", "message": "Insufficient credits for this operation.", "error_code": null, ...}}` | No |
+| 400 | `{"detail": {"status": "error", "error_code": null, ...}}` when this product is not enabled for your account. Ask your account manager to enable it. | No |
+| 401 | `{"detail": "Could not validate credentials"}` when no credentials are sent; `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` when the key pair is not recognised | No |
+| 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
+| 404 | `{"detail": "Customer not found for this client"}` | No |
+| 502 | Wrapped `detail` object when the source reply is empty or unreadable | No |
+| 500 | Wrapped `detail` object with `error_code` `IDTO_007` when the source refused idto's own access, or our side failed. Retry once; if it persists, write to tech@idto.ai with the request time. | No |
+
+Questions: [Bank FAQ](/products/bank/faq).
+
+Was this page helpful? Email us at [tech@idto.ai](mailto:tech@idto.ai?subject=Docs%20feedback%3A%20List%20bank%20statement%20institutions) with the page link.

@@ -24,7 +24,7 @@ Every response has the same shape whichever source serves the call. Branch on `e
 
 | Field | Rule |
 |---|---|
-| `licence_number` | Required. At least 8 letters and digits once spaces and hyphens are removed, for example `KA0120200000001` or `KA01 20200000001`. |
+| `licence_number` | Required. Spaces and hyphens are removed and letters are upper-cased first. The result must be at least 8 letters and digits, for example `KA0120200000001` or `KA01 20200000001`. A licence that contains `/` is accepted when it is at least 13 characters long and every other character is a letter or digit. A value made only of spaces and hyphens is rejected with `IDTO_001`. |
 | `dob` | Required. `YYYY-MM-DD`, `DD-MM-YYYY` or `DD/MM/YYYY`. |
 | `user_id` | Optional. Your own reference for the end user. |
 | `workflow_session_token` | Optional. Pass only when the call is part of an idto workflow session. |
@@ -56,13 +56,15 @@ Send an `Idempotency-Key` header (at most 255 characters) to make retries safe. 
 | `IDTO_202` | 200 | Record is invalid or does not exist. | Yes |
 | `IDTO_001` | 400 | Invalid input: Driving licence number is required. Please check and retry. | No |
 | `IDTO_001` | 400 | Invalid input: A valid date of birth is required. Please check and retry. | No |
+| `IDTO_001` | 400 | Invalid input: The date of birth is below the minimum age for a driving licence. Please check and retry. (the issuer reports the holder is under age) | No |
+| `IDTO_001` | 400 | Invalid input: licence_number is empty after removing spaces and hyphens. Please check and retry. | No |
 | `IDTO_001` | 422 | Invalid input. Please check the request and try again. (a required field is missing or has the wrong type) | No |
 | `null` | 400 | Insufficient credits for this operation. (your idto balance is too low; recharge and retry) | No |
 | `IDTO_004` | 409 | An identical request is already in progress; retry shortly. | No |
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
 | `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No |
 | `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
-| `IDTO_008` | 503 | The verification service is momentarily busy. Please retry shortly. | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No |
 
 Fix the input on `IDTO_001`; do not retry it unchanged. Retry `IDTO_004`, `IDTO_006` and `IDTO_008` with backoff. Full taxonomy: [v2 error codes](/reference/v2-error-codes).
 
@@ -73,6 +75,7 @@ Fix the input on `IDTO_001`; do not retry it unchanged. Retry `IDTO_004`, `IDTO_
 | Valid licence number with the matching date of birth | `null` | 200 | Yes |
 | Well-formed licence number with no matching record | `IDTO_202` | 200 | Yes |
 | `licence_number` shorter than 8 characters, for example `KA01` | `IDTO_001` | 400 | No |
+| A licence with `/` shorter than 13 characters, for example `KA01/2020` | `IDTO_001` | 400 | No |
 | `dob` as `1990.01.01` | `IDTO_001` | 400 | No |
 | `dob` missing from the body | `IDTO_001` | 422 | No |
 | Same `Idempotency-Key`, different body | `IDTO_010` | 422 | No |

@@ -14,10 +14,26 @@ idto checks these rules before it contacts any verification source. A value that
 | `aadhaar_number` | `okyc_generate_otp` | 12 digits, first digit 2 to 9 | `^[2-9][0-9]{11}$` | `999999990019` |
 | `otp` | `okyc_get_result` | 6 digits | `^[0-9]{6}$` | `123456` |
 | `session_id` | `okyc_get_result` | The `session_id` returned by `okyc_generate_otp` | | |
-| `licence_number` | `driving_licence` | At least 8 letters or digits once spaces and hyphens are removed | `^[A-Za-z0-9]{8,}$` after removing spaces and `-` | `KA0120200000001` |
+| `licence_number` | `driving_licence` | At least 8 letters or digits once spaces and hyphens are removed. A licence with `/` needs at least 13 characters, every other character a letter or digit | `^[A-Za-z0-9]{8,}$` after removing spaces and `-`, or `/` plus letters and digits, 13 or more | `KA0120200000001` |
+| `vehicle_number` | `vehicle_rc` | 5 to 15 letters or digits once spaces and hyphens are removed. Upper-cased first; at most 20 characters as sent | `^[A-Z0-9]{5,15}$` | `KA01AB1234` |
+| `mobile_number` | `mobile_to_pan` | 10 digits starting 6 to 9, after removing spaces, hyphens and a `+91`, `91` or `0` prefix | `^[6-9][0-9]{9}$` | `9999999999` |
 | `dob` | `driving_licence` | A real date in one of `YYYY-MM-DD`, `DD-MM-YYYY`, `DD/MM/YYYY` | | `1990-01-01` |
 | `uan` | `employment_history` | 12 digits | `^\d{12}$` | 12 digits |
 | `code`, `code_verifier` | `digilocker` | Both required, as returned by the DigiLocker consent step | | |
+
+## Spaces and hyphens in identifiers
+
+On v1 and v2 alike, idto removes spaces and hyphens from these fields and upper-cases them before any check or lookup, so `ABCDE 1234 F` and `ABCDE-1234-F` are read as `ABCDE1234F`:
+
+- PAN: `pan_number` (and `pan` where an endpoint takes it) on PAN validation, PAN detailed, business PAN, credit report and the PAN to CIN, GST, Udyam, UAN and DIN lookups.
+- Driving licence: `licence_number`.
+- GSTIN: `gst_number` or `id_number` on the GST endpoints, `gst_no` on GST to MCC.
+- UAN: `uan` or `uan_number` on UAN verification, employment history and the passbook endpoints.
+- Vehicle: `vehicle_number` on vehicle RC, RC plus, challan and FASTag toll history; `rc_number` on FASTag verification.
+- DIN: `din` on DIN to PAN.
+- FSSAI: `food_license_number`.
+
+A value made only of spaces and hyphens returns HTTP `400` with `IDTO_001` and the message `Invalid input: <field> is empty after removing spaces and hyphens. Please check and retry.` It is never billed.
 
 ## Business
 

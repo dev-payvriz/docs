@@ -18,7 +18,12 @@ The layout depends on how your account is set up: either the details sit under `
 
 ## Billing
 
-Charged when `status` is `success`. `chargeble` and `user_consent` are `"true"` only on a charged call. When no record is found you get an error status and are not charged.
+Charged when `status` is `success`. `chargeble` and `user_consent` are `"true"` only on a charged call.
+
+When no record matches the file number and date of birth, the result depends on the layout your account receives:
+
+- `data.passport_data` layout: HTTP 200 with `status: "success"`, `error_code: "IDTO_202"` and no `data.passport_data`. This is a definitive answer and is charged. An overseas application also has no `data.passport_data`, but carries no `error_code`; read `data.message`.
+- Top-level layout: an error status, not charged.
 
 <Warning>
 This endpoint has no `Idempotency-Key` support. A retried call runs again and can be charged twice. Retry only after you have confirmed the first call failed.
@@ -28,14 +33,24 @@ This endpoint has no `Idempotency-Key` support. A retried call runs again and ca
 There is no v2 version of this endpoint yet.
 </Note>
 
+## Request
+
+| Field | Rule |
+|---|---|
+| `file_number` | Required. The passport application file number. |
+| `dob` | Required. Applicant's date of birth as `YYYY-MM-DD`, and a real calendar date. Anything else is rejected with 400 before the lookup runs. |
+| `user_id` | Optional. Your own reference for the end user. |
+
 ## Errors
 
 | Code | HTTP | Body | Billed |
 |---|---|---|---|
+| none | 400 | `{"detail": "dob must be a valid date in YYYY-MM-DD format"}` when `dob` is not a real `YYYY-MM-DD` date | No |
 | none | 400 | `{"detail": {"status": "error", "message": "File number is required", "error_code": null, ...}}` when `file_number` (or, on some accounts, `dob`) is empty | No |
+| none | 400 | Same shape, `message` "Invalid file_number or dob" when the source rejects the file number or date of birth (`data.passport_data` layout) | No |
 | none | 400 | `{"detail": {"status": "error", "message": "Insufficient credits for this operation.", "error_code": null, ...}}` | No |
-| none | 404 | Same shape: no passport details were returned for this file number | No |
-| none | 4xx or 5xx | `{"detail": {"status": "error", "message": "...", "error_code": ..., ...}}`: the verification source could not complete the call; its status is passed through and `message` varies. Retry later | No |
+| none | 404 | Same shape: the source returned no usable reply (`data.passport_data` layout), or no passport details were returned for this file number (top-level layout) | No |
+| none | 4xx or 5xx | `{"detail": {"status": "error", "message": "...", "error_code": ..., ...}}`: the verification source could not complete the call. The HTTP status and `message` vary. Retry later | No |
 | none | 401 | `{"detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."}` | No |
 | none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |
@@ -50,6 +65,8 @@ Every wrapped `detail` object also carries `data: null`, `tranx_id` and `timesta
 |---|---|---|
 | A real file number with the matching date of birth | 200, `status: "success"` | Yes |
 | `{"file_number": "", "dob": "1990-01-01"}` | 400 | No |
+| `dob` as `01/01/1990` | 400, `{"detail": "dob must be a valid date in YYYY-MM-DD format"}` | No |
+| A well-formed file number with no matching record (`data.passport_data` layout) | 200, `status: "success"`, `error_code: "IDTO_202"` | Yes |
 | Body without `dob` | 422 | No |
 
 Questions: [Documents FAQ](/products/documents/faq).

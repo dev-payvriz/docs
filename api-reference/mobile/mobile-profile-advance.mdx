@@ -26,7 +26,7 @@ This endpoint has no `Idempotency-Key` support. A retried call runs again and ca
 
 | Field | Rule |
 |---|---|
-| `mobile` | Required. 10-digit Indian mobile number. |
+| `mobile` | Required. 10-digit Indian mobile number starting with 6, 7, 8 or 9. Leading and trailing spaces are trimmed; anything else is rejected with 400 before the lookup runs. |
 | `user_id` | Optional. Your own reference for the end user. |
 
 ## How to read the result
@@ -44,7 +44,7 @@ More than one source can serve this endpoint. Only `status`, `message` and `resu
 
 | Code | HTTP | Body | Billed |
 |---|---|---|---|
-| none | 400 | `message` "mobile is required" when `mobile` is empty | No |
+| none | 400 | `{"detail": "mobile must be a 10-digit Indian mobile number starting with 6, 7, 8 or 9"}` when `mobile` is empty or not a valid Indian mobile number | No |
 | none | 404 | Wrapped `detail` body when no data exists for the number | No |
 | none | 400 | `{"detail": {"status": "error", "message": "Insufficient credits for this operation.", "error_code": null, ...}}`: recharge and retry | No |
 | none | 400 | Same shape, `message` starting `No vendor configured for customer`: this product is not enabled on your account; write to tech@idto.ai | No |
@@ -52,7 +52,7 @@ More than one source can serve this endpoint. Only `status`, `message` and `resu
 | none | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | none | 404 | `{"detail": "Customer not found for this client"}` | No |
 | none | 422 | `{"detail": "..."}`, a string naming the missing or invalid field | No |
-| varies | 4xx, 502, 503 | `{"detail": {"status": "error", "message": "...", "error_code": ...}}`: the verification source could not complete the call; its status is passed through and `message` varies. Retry later | No |
+| varies | 4xx, 502, 503 | `{"detail": {"status": "error", "message": "...", "error_code": ...}}`: the verification source could not complete the call; the source's HTTP status is returned (a source refusing idto's own access is returned as 500 `IDTO_007` instead) and `message` varies. Retry later | No |
 | none | 500 | Our side failed. Retry once after a few seconds (this endpoint has no Idempotency-Key); if it persists, write to tech@idto.ai with the request time. | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.
@@ -63,6 +63,7 @@ Every wrapped `detail` object also carries `tranx_id` and `timestamp`.
 |---|---|---|
 | A mobile number with a linked profile | 200, `status: "success"`, `result` filled | Yes |
 | `mobile: ""` | 400 | No |
+| `mobile: "5999999999"` | 400, `detail` is a string | No |
 | Body without `mobile` | 422, `detail` is a string | No |
 
 Questions about this product are answered in the [Mobile FAQ](/products/mobile/faq).
