@@ -45,8 +45,8 @@ There is no v2 version of this endpoint yet.
 
 | Code | HTTP | Body | Billed |
 |---|---|---|---|
-| none | 400 | `{"detail": "dob must be a valid date in YYYY-MM-DD format"}` when `dob` is not a real `YYYY-MM-DD` date | No |
-| none | 400 | `{"detail": {"status": "error", "message": "File number is required", "error_code": null, ...}}` when `file_number` (or, on some accounts, `dob`) is empty | No |
+| none | 400 | `{"detail": "dob must be a valid date in YYYY-MM-DD format"}` when `dob` is empty or not a real `YYYY-MM-DD` date | No |
+| none | 400 | `{"detail": {"status": "error", "message": "File number is required", "error_code": null, ...}}` when `file_number` is empty | No |
 | none | 400 | Same shape, `message` "Invalid file_number or dob" when the source rejects the file number or date of birth (`data.passport_data` layout) | No |
 | none | 400 | `{"detail": {"status": "error", "message": "Insufficient credits for this operation.", "error_code": null, ...}}` | No |
 | none | 404 | Same shape: the source returned no usable reply (`data.passport_data` layout), or no passport details were returned for this file number (top-level layout) | No |

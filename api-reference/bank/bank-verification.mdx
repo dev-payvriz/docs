@@ -47,7 +47,7 @@ To make retries safe after a timeout, send an `Idempotency-Key` header (at most 
 
 ## Transfer reference (UTR) setting
 
-Your account has a UTR setting, on by default. While it is on, a penny drop returns its transfer reference in `data.utr` when the bank network provides one. When your account manager turns it off, `data.utr` is left out of every response, and the account can be validated without a deposit. Ask your account manager to change it.
+Your account has a UTR setting, on by default. While it is on, a penny drop returns its transfer reference in `data.utr` when the bank network provides one. When your account manager turns it off, `data.utr` is left out, and the account can be validated without a deposit. This does not apply when bank verification on your account runs through a configured fallback chain: the UTR is then still returned. Ask your account manager to change it.
 
 ## Errors
 

@@ -41,7 +41,7 @@ A source decline comes back as HTTP 200 with `status: "failed"`, a `message` and
 | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | 404 | `{"detail": "Customer not found for this client"}` | No |
 | 502 | Wrapped `detail` object when the source reply is empty or unreadable | No |
-| 500 | Wrapped `detail` object with `error_code` `IDTO_007` when the source refused idto's own access, or our side failed. Retry once; if it persists, write to tech@idto.ai with the request time. | No |
+| 500 | Wrapped `detail` object with `error_code` `null` when the source could not be reached or our side failed. Retry once; if it persists, write to tech@idto.ai with the request time. | No |
 
 Questions: [Bank FAQ](/products/bank/faq).
 

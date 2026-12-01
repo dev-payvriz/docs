@@ -2375,15 +2375,15 @@
         }
       },
       "ValidationOrIdempotencyError422": {
-        "description": "Either the request body failed schema validation (wrong type, or a required field missing), which returns `IDTO_001`, or an `Idempotency-Key` was reused with a different request body, which returns `IDTO_010`. Both use the standard v2 error envelope; the `IDTO_001` message names the failing field when it can.",
+        "description": "Either the request body failed schema validation, which returns `IDTO_001`, or an `Idempotency-Key` was reused with a different request body, which returns `IDTO_010`. Both use the standard v2 error envelope. When a field is missing or has the wrong type, the `IDTO_001` message starts with `Invalid request`, followed by the field name and the reason, for example `vehicle_number: Field required`. When the body cannot be read at all, the message is the generic one shown in the example.",
         "content": {
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/V2ErrorEnvelope"
             },
             "examples": {
-              "missing_field": {
-                "summary": "Required field missing",
+              "unparseable": {
+                "summary": "Body could not be parsed",
                 "value": {
                   "status": "error",
                   "message": "Invalid input. Please check the request and try again.",
@@ -26777,9 +26777,8 @@
                 "properties": {
                   "mobile": {
                     "type": "string",
-                    "description": "10-digit Indian mobile number starting with 6, 7, 8 or 9. Leading and trailing spaces are trimmed.",
-                    "example": "9999999999",
-                    "pattern": "^[6-9][0-9]{9}$"
+                    "description": "10-digit Indian mobile number starting with 6, 7, 8 or 9. Leading and trailing spaces are trimmed before the check.",
+                    "example": "9999999999"
                   },
                   "user_id": {
                     "type": "string",
@@ -38128,6 +38127,20 @@
                       "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
                       "timestamp": "2026-12-01T10:15:30Z"
                     }
+                  },
+                  "in_flight": {
+                    "summary": "Same key still running",
+                    "value": {
+                      "status": "error",
+                      "message": "An identical request is already in progress; retry shortly.",
+                      "error_code": "IDTO_004",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
                   }
                 }
               }
@@ -38160,13 +38173,27 @@
                       "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
                       "timestamp": "2026-12-01T10:15:30Z"
                     }
+                  },
+                  "config_local": {
+                    "summary": "Configuration issue found before the source call",
+                    "value": {
+                      "status": "error",
+                      "message": "Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai.",
+                      "error_code": "IDTO_007",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
                   }
                 }
               }
             }
           },
           "503": {
-            "description": "The registry source is down or not responding. Retry later. Not billed.",
+            "description": "The registry source is down, idto stopped calling a failing source for a short time, or idto is shedding load. Retry later. Not billed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -38178,6 +38205,20 @@
                     "value": {
                       "status": "error",
                       "message": "The verification service is facing downtime due to issues from the source. Please try again later.",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "shed": {
+                    "summary": "Paused source or load shed",
+                    "value": {
+                      "status": "error",
+                      "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                       "error_code": "IDTO_008",
                       "data": null,
                       "billed": false,
@@ -38558,7 +38599,7 @@
             }
           },
           "503": {
-            "description": "The source is down. Retry later. Not billed.",
+            "description": "The source is down, or idto is shedding load. Retry later. Not billed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -38570,6 +38611,20 @@
                     "value": {
                       "status": "error",
                       "message": "Service temporarily unavailable. Please retry shortly.",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-01T10:15:30Z"
+                    }
+                  },
+                  "shed": {
+                    "summary": "Load shed",
+                    "value": {
+                      "status": "error",
+                      "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
                       "error_code": "IDTO_008",
                       "data": null,
                       "billed": false,
@@ -38764,7 +38819,7 @@
             }
           },
           "500": {
-            "description": "Our side failed, or the source rejected idto's own access (`error_code` `IDTO_007`). Retry once; if it persists, write to tech@idto.ai with the `tranx_id`. Not billed."
+            "description": "The source could not be reached, or our side failed. `error_code` is `null`. Retry once; if it persists, write to tech@idto.ai. Not billed."
           },
           "502": {
             "description": "The source reply was empty or unreadable. Not billed."
@@ -38935,7 +38990,7 @@
             }
           },
           "500": {
-            "description": "Our side failed, or the source rejected idto's own access (`error_code` `IDTO_007`). Retry once; if it persists, write to tech@idto.ai with the `tranx_id`. Not billed."
+            "description": "`error_code` `IDTO_007` when the source refused idto's own access (401 or 403). Any other failure on our side has `error_code` `null`. Not billed."
           },
           "422": {
             "description": "A required body field is missing or has the wrong type. Not billed.",
@@ -38966,7 +39021,7 @@
             }
           },
           "502": {
-            "description": "The verification source could not complete the call. The `detail` object carries the HTTP status and a `message` that varies; retry later. If the source rejects idto's own access, you get 500 with `error_code` `IDTO_007` instead. Not billed."
+            "description": "The source could not complete the lookup or found no match. The HTTP status and `message` are the ones the source reported. Not billed."
           }
         }
       }
@@ -38996,7 +39051,7 @@
                 "properties": {
                   "mobile": {
                     "type": "string",
-                    "description": "10-digit mobile number.",
+                    "description": "10-digit Indian mobile number. idto checks only that it is not empty; the source checks the format.",
                     "example": "9999999999"
                   },
                   "user_id": {
@@ -39128,7 +39183,7 @@
             }
           },
           "500": {
-            "description": "Our side failed, or the source rejected idto's own access (`error_code` `IDTO_007`). Retry once; if it persists, write to tech@idto.ai with the `tranx_id`. Not billed."
+            "description": "`error_code` `IDTO_007` when the source refused idto's own access. Any other failure on our side has `error_code` `null` and a body that is not part of the contract. Not billed."
           },
           "422": {
             "description": "A required body field is missing or has the wrong type. Not billed.",
@@ -39159,7 +39214,7 @@
             }
           },
           "502": {
-            "description": "The source failed or returned an unknown result. Retry later. Not billed."
+            "description": "The source failed, returned an unknown result, or could not be reached. Retry later. Not billed."
           },
           "504": {
             "description": "The source did not answer in time. Retry later. Not billed."

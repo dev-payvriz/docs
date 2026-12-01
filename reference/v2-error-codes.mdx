@@ -62,8 +62,8 @@ A few products return their own `message` for a code. The code, HTTP status and 
 | Aadhaar OKYC (send OTP, get result), v1 and v2 | `IDTO_007` | Verification could not be completed due to a service configuration issue. Please contact support |
 | Aadhaar OKYC | `IDTO_008` | The verification service is facing downtime due to issues from the source. Please try again later or contact support |
 | Aadhaar OKYC | `IDTO_103`, `IDTO_403` | This verification could not be completed. Please retry shortly. |
-| Vehicle RC | `IDTO_007` | Verification could not be completed due to a service configuration issue. Please try again later. |
-| Vehicle RC | `IDTO_008` | The verification service is facing downtime due to issues from the source. Please try again later. |
+| Vehicle RC | `IDTO_007` | Verification could not be completed due to a service configuration issue. Please try again later. (when the source reports it; otherwise the default) |
+| Vehicle RC | `IDTO_008` | The verification service is facing downtime due to issues from the source. Please try again later. (when the source fails; a paused source or load shedding returns the default) |
 | Face match, liveness | `IDTO_008` | The verification service is momentarily busy. Please retry shortly. (image processing is at capacity) |
 | Mobile to PAN | `IDTO_007`, `IDTO_008` | See [Mobile to PAN](/api-reference/mobile/mobile-to-pan#errors). |
 

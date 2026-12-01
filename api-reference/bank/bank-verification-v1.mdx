@@ -49,7 +49,7 @@ More than one bank source can serve this endpoint. Only `status`, `tranx_id` and
 
 ## Transfer reference (UTR) setting
 
-Your account has a UTR setting, on by default. While it is on, the transfer reference is returned when the bank network provides one (for example `result.utr`). When your account manager turns it off, the transfer reference is left out of every response, and the account can be validated without a deposit. Ask your account manager to change it.
+Your account has a UTR setting, on by default. While it is on, the transfer reference is returned when the bank network provides one (for example `result.utr`). When your account manager turns it off, the transfer reference is left out, and the account can be validated without a deposit. This does not apply when bank verification on your account runs through a configured fallback chain: the reference is then still returned. Ask your account manager to change it.
 
 ## Errors
 

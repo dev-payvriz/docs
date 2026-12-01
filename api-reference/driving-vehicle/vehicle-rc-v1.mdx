@@ -35,7 +35,7 @@ This endpoint has no idempotency support. A retry after a timeout runs a new loo
 ## Response fields
 
 <Note>
-More than one registry source can serve this endpoint. The fields below are present on every successful response, whichever source served it, plus `tranx_id` and `timestamp`. Most values are `null` when the registry does not hold them. A response can carry further keys; treat them as optional.
+More than one registry source can serve this endpoint, and `result` is the serving source's own body. The fields below are typical, not a fixed contract: only `status`, `tranx_id` and `timestamp` are always present. Read every other key defensively, or use the [v2 endpoint](/api-reference/driving-vehicle/vehicle-rc) for a fixed set of fields.
 </Note>
 
 | Field | Meaning |

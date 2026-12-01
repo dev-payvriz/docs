@@ -26,7 +26,7 @@ This endpoint has no `Idempotency-Key` support. A retried call runs again and ca
 
 | Field | Rule |
 |---|---|
-| `mobile` | Required. 10-digit Indian mobile number. |
+| `mobile` | Required. A 10-digit Indian mobile number. idto checks only that it is not empty; the source checks the format and a rejected number returns 400. |
 | `user_id` | Optional. Your own reference for the end user. |
 
 ## How to read the result
@@ -51,8 +51,10 @@ The keys inside `result` are passed back as the source returns them and are not 
 | 404 | `{"detail": "Customer not found for this client"}`, or a wrapped `detail` object when no UPI ID is linked to the number | No |
 | 422 | `{"detail": [{"type": "missing", "loc": ["body", "mobile"], ...}]}` when `mobile` is missing | No |
 | 429 | Wrapped `detail` object: the source is limiting requests. Retry with backoff | No |
-| 500 | Wrapped `detail` object with `error_code` `IDTO_007` when the source refused idto's own access, or our side failed. Retry once; if it persists, write to tech@idto.ai with the request time | No |
-| 502, 504 | Wrapped `detail` object: the source failed or did not answer in time. Retry later | No |
+| 500 | Wrapped `detail` object with `error_code` `IDTO_007` when the source refused idto's own access. Retry later; if it persists, write to tech@idto.ai | No |
+| 500 | Any other failure on our side. `error_code` is `null` and the body is not part of the contract. Retry once; if it persists, write to tech@idto.ai with the request time | No |
+| 502 | Wrapped `detail` object: the source failed, returned an unknown result, or could not be reached. Retry later | No |
+| 504 | Wrapped `detail` object: the source did not answer in time. Retry later | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.
 

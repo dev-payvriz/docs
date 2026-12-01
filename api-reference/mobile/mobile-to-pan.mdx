@@ -69,6 +69,7 @@ The messages below are the ones this endpoint returns today, quoted exactly.
 | `IDTO_002` | 502 | Verification could not be completed. Please retry. (the source answered with a value idto could not use) | No |
 | `IDTO_003` | 502 | Verification could not be completed. Please retry. (the source answer was missing a value) | No |
 | `IDTO_008` | 503 | Service temporarily unavailable. Please retry shortly. | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. (idto is shedding load) | No |
 | `IDTO_008` | 504 | Service is taking longer than usual. Please retry. | No |
 
 Fix the input on `IDTO_001` and `IDTO_005`; do not retry them unchanged. Retry `IDTO_002`, `IDTO_003`, `IDTO_004`, `IDTO_006` and `IDTO_008` with backoff. If `IDTO_007` persists, write to tech@idto.ai with the `tranx_id`. `IDTO_002` and `IDTO_003` are specific to this endpoint. Full taxonomy: [v2 error codes](/reference/v2-error-codes).

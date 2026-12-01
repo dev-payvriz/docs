@@ -29,7 +29,7 @@ Each entry is dated by the day the change reached production. Subscribe with the
 <Update label="November 16, 2026" tags={["Added"]}>
 **Added**
 
-- Bank verification has a per-account UTR setting, on by default. When it is off, the transfer reference is left out of the response. See [Bank verification](/api-reference/bank/bank-verification#transfer-reference-utr-setting).
+- Bank verification has a per-account UTR setting, on by default. When it is off, the transfer reference is left out of the response, unless bank verification runs through a configured fallback chain. See [Bank verification](/api-reference/bank/bank-verification#transfer-reference-utr-setting).
 
 </Update>
 
@@ -48,6 +48,13 @@ Each entry is dated by the day the change reached production. Subscribe with the
 
 </Update>
 
+<Update label="October 16, 2026" tags={["Changed"]}>
+**Changed**
+
+- Aadhaar OKYC returns its own messages for `IDTO_008` and `IDTO_403`. See [Product-specific messages](/reference/v2-error-codes#product-specific-messages).
+
+</Update>
+
 <Update label="October 15, 2026" tags={["Changed"]}>
 **Changed**
 
@@ -59,7 +66,7 @@ Each entry is dated by the day the change reached production. Subscribe with the
 <Update label="October 14, 2026" tags={["Changed"]}>
 **Changed**
 
-- Aadhaar OKYC returns its own messages for `IDTO_007`, `IDTO_008`, `IDTO_103` and `IDTO_403`. See [Product-specific messages](/reference/v2-error-codes#product-specific-messages).
+- Aadhaar OKYC returns its own messages for `IDTO_007` and `IDTO_103`.
 
 </Update>
 

@@ -32,7 +32,7 @@ This endpoint has no `Idempotency-Key` support. A retried call runs again and ca
 ## How to read the result
 
 - `status: "success"`: a match was found. The company details are returned as top-level keys next to `status`, `tranx_id` and `timestamp`.
-- When nothing matches, the response is a non-2xx error and is not charged.
+- Any other outcome, including no match, comes back as an error with the status and message the source reports, and is not charged.
 
 <Note>
 Every key other than `status`, `tranx_id`, `timestamp`, `chargeble` and `user_consent` is passed back as the source returns it and is not a fixed contract. Read it defensively and confirm the fields you rely on in staging before go-live.
@@ -49,8 +49,9 @@ Every key other than `status`, `tranx_id`, `timestamp`, `chargeble` and `user_co
 | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
 | 404 | `{"detail": "Customer not found for this client"}` | No |
 | 422 | `{"detail": [{"type": "missing", "loc": ["body", "company_name"], ...}]}` when `company_name` is missing | No |
-| other 4xx or 5xx | Wrapped `detail` object: the source could not complete the lookup or found no match. The HTTP status and `message` vary. Retry later | No |
-| 500 | Wrapped `detail` object with `error_code` `IDTO_007` when the source refused idto's own access, or our side failed. Retry once; if it persists, write to tech@idto.ai with the request time | No |
+| other 4xx or 5xx | Wrapped `detail` object with the HTTP status and `message` the source reported, for example when nothing matches. Read `detail.message` | No |
+| 500 | Wrapped `detail` object with `error_code` `IDTO_007` when the source refused idto's own access (401 or 403). Retry later; if it persists, write to tech@idto.ai | No |
+| 500 | Any other failure on our side. `error_code` is `null`. Retry once; if it persists, write to tech@idto.ai with the request time | No |
 
 Every wrapped `detail` object also carries `tranx_id` and `timestamp`.
 
@@ -59,7 +60,7 @@ Every wrapped `detail` object also carries `tranx_id` and `timestamp`.
 | Input | Expected result | Billed |
 |---|---|---|
 | The exact registered name of a company | 200, `status: "success"` | Yes |
-| A name with no matching company | non-2xx, `{"detail": {...}}` | No |
+| A name with no matching company | non-2xx, `{"detail": {...}}`, status set by the source | No |
 | `company_name` as an empty string | 400 | No |
 | Body without `company_name` | 422 | No |
 
