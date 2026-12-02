@@ -12,7 +12,7 @@ Every call to `/verify/*` (v1) or `/v2/verify/*` (v2) is authenticated with a st
 
 | Header | Value |
 | --- | --- |
-| `X-Client-ID` | Your client identifier |
+| `X-Client-ID` | The Client ID of your API key, listed on the dashboard's API Credentials page. Not your account or customer ID, which returns 401 |
 | `X-API-Key` | Your secret API key |
 
 Send both on every request. There's no separate login step for this method, the headers are the credential.
