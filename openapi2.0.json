@@ -11,12 +11,12 @@
   },
   "servers": [
     {
-      "url": "https://dev.idto.ai",
-      "description": "Staging: keys on request from your idto account manager. Calls reach live sources and deduct staging credits."
-    },
-    {
       "url": "https://prod.idto.ai",
       "description": "Production: keys from the idto dashboard after go-live. Every successful call is billed."
+    },
+    {
+      "url": "https://dev.idto.ai",
+      "description": "Staging: keys on request from your idto account manager. Calls reach live sources and deduct staging credits."
     }
   ],
   "tags": [
@@ -107,7 +107,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-Client-ID",
-        "description": "Your client ID from the idto dashboard (API credentials). Send it on every server-to-server request together with X-API-Key. Staging and production client IDs are different.",
+        "description": "The Client ID shown on the API Credentials page of the idto dashboard. It is not your account or customer ID, which returns 401. Send it on every server-to-server request together with X-API-Key. Staging and production client IDs are different.",
         "x-default": "<client-id>"
       },
       "ApiKeyAuth": {
