@@ -73,6 +73,7 @@
             "pages": [
               "products/pan/overview",
               "api-reference/pan/pan-validation",
+              "api-reference/pan/pan-lite",
               "api-reference/pan/pan-detailed",
               "api-reference/pan/pan-ocr",
               "api-reference/pan/aadhar-to-pan",

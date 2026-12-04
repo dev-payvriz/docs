@@ -39,8 +39,8 @@ Authentication failures (401, 403, 404) are returned before any verification run
 | `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No | Load shedding or a source not responding. Retry with backoff. |
 | `IDTO_009` | 402 | Insufficient credits or balance. Recharge, or ask your account owner to add credits. | No | Aadhaar OKYC send OTP: your balance cannot cover the call, recharge. Face match, liveness and PAN detailed: the verification source reported a credit limit, retry later. Other products report a low balance as HTTP 400 with `error_code: null`. |
 | `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No | Reuse a key only with the identical body. |
-| `IDTO_101` | 400 | A required parameter is missing from the request. | No | Bank: the account number is missing. |
-| `IDTO_102` | 400 | A required parameter is missing from the request. | No | Bank: the IFSC is missing. |
+| `IDTO_101` | 400 | A required parameter is missing from the request. | No | Bank: the account number is missing. PAN Lite: `pan` is missing. |
+| `IDTO_102` | 400 | A required parameter is missing from the request. | No | Bank: the IFSC is missing. PAN Lite: `name` or `dob` is missing. |
 | `IDTO_103` | 503 | This verification could not be completed. Please retry shortly or contact support at tech@idto.ai. | No |  |
 | `IDTO_202` | 200 | Record is invalid or does not exist. | Yes | Definitive no-record result. `status` is `success`. |
 | `IDTO_204` | 422 | No readable Aadhaar QR was found in the image. | No | Aadhaar QR only. |

@@ -61,9 +61,9 @@ v1 has no shared error taxonomy (a few v1 codes are listed in the v1-only sectio
 
 ## Which one to call
 
-idto currently has 20 products on v2: `aadhaar_ocr`, `aadhaar_qr`, `bank_verification`, `cin_mca_verification`, `digilocker`, `dl_ocr`, `driving_licence`, `employment_history`, `face_match`, `gst_verification_basic`, `invoice_ocr`, `liveness`, `mobile_to_pan`, `okyc_generate_otp`, `okyc_get_result`, `pan_detailed`, `pan_ocr`, `pan_validation`, `vehicle_rc` and `vpa_verification`.
+idto currently has 21 products on v2: `aadhaar_ocr`, `aadhaar_qr`, `bank_verification`, `cin_mca_verification`, `digilocker`, `dl_ocr`, `driving_licence`, `employment_history`, `face_match`, `gst_verification_basic`, `invoice_ocr`, `liveness`, `mobile_to_pan`, `okyc_generate_otp`, `okyc_get_result`, `pan_detailed`, `pan_lite`, `pan_ocr`, `pan_validation`, `vehicle_rc` and `vpa_verification`. `pan_lite` is also on v1 as `POST /verify/pan_lite`, with the same request and `data` fields (plus `data.verification_id`) in the v1 envelope.
 
-- **Use v2 for any of those 20 products.** It's the standard contract, the vendor-agnostic billing, and the one that will keep getting new products.
+- **Use v2 for any of those 21 products.** It's the standard contract, the vendor-agnostic billing, and the one that will keep getting new products.
 - **Use v1 for the products that have no v2 endpoint yet.** These include `mobile_profile`, `pennyless`, `gst_advance`, `court_check`, `credit_report`, `esign` and the DigiLocker session endpoints. Their pages say v1 and describe the v1 response shape.
 - **Prefer v2 when a product has both.** Some v2 products also have an older v1 route. Use v2 for new work; keep v1 only for an existing integration you do not want to touch. See [Migrate from v1](/migrate-from-v1).
 
