@@ -1,0 +1,122 @@
+---
+title: "Check a PAN, name and date of birth"
+sidebarTitle: "PAN Lite"
+description: "Check a PAN against tax department records and find out whether the name and date of birth you hold match it."
+openapi: "openapi2.0.json POST /v2/verify/pan_lite"
+---
+
+Use PAN Lite when you already have the PAN, name and date of birth from your user and want to know they belong together. idto checks the PAN against Income Tax Department records and tells you whether the name and date of birth you sent match. You also get the PAN status code and whether an Aadhaar is linked to the PAN.
+
+PAN Lite needs all three of `pan`, `name` and `dob`. [PAN Validation](/api-reference/pan/pan-validation) needs only the PAN and returns the name on record instead of a match result. Use PAN Validation to look up a name, PAN Lite to confirm the one you hold.
+
+## Environments
+
+| Environment | Base URL | Notes |
+|---|---|---|
+| Production | `https://prod.idto.ai` | Keys from the dashboard after go-live. Billed. |
+| Staging | `https://dev.idto.ai` | Keys on request from your idto account manager. Calls reach live sources, so use identities you are authorised to verify. Staging credits are deducted from your staging account. |
+
+## Request
+
+| Field | Required | Rule |
+|---|---|---|
+| `pan` | Yes | Ten characters: five letters, four digits, one letter (`ABCDE1234F`). Spaces and hyphens are removed and letters are upper-cased first. |
+| `name` | Yes | Letters, spaces and `. - / &` only. Leading and trailing spaces are trimmed and repeated spaces collapsed. At most 100 characters. |
+| `dob` | Yes | `YYYY-MM-DD`. A real date, not in the future (India time). |
+| `user_id` | No | Your own reference for the end user. |
+
+A missing or empty `pan` returns `IDTO_101`. A missing or empty `name` or `dob` returns `IDTO_102`. A value that breaks a rule above returns `IDTO_001`. All three are HTTP 400, checked before any lookup, and not billed.
+
+## How to read the result
+
+- `status` is `success` for every completed check, found or not. Branch on `error_code`, never on `status`.
+- `error_code: null` with `data` present: the check completed. Read `name_match`, `dob_match` and `pan_status`.
+- `error_code: "IDTO_202"` with `data: null`: the PAN is not found. This is a definitive answer and is billed.
+- On rare occasions a check completes with no details: every `data` value is `null` and the message is `PAN found, but no details were returned.` It is billed.
+- `billed` is `true` on every completed check, including a name or date of birth mismatch and a PAN that is not found, and `false` on every error.
+
+## Response fields
+
+`pan`, `name` and `dob` are returned as you sent them, after the clean-up described in [Request](#request). They are not the values on the PAN record.
+
+| Field | Values |
+|---|---|
+| `pan` | The PAN you sent. |
+| `name` | The name you sent. |
+| `dob` | The date of birth you sent. |
+| `name_match` | `Y` the name matches the PAN record, `N` it does not. |
+| `dob_match` | `Y` the date of birth matches the PAN record, `N` it does not. |
+| `pan_status` | PAN status code, see the table below. |
+| `status` | `VALID` or `INVALID`, the overall verdict on the PAN. Not the same as the top-level `status`. |
+| `aadhaar_seeding_status` | `Y` an Aadhaar is linked to the PAN, `R` not linked, `NA` not applicable (a PAN that is not an individual's). |
+| `aadhaar_seeding_status_desc` | Plain-text description of `aadhaar_seeding_status`, for example `Aadhaar is linked to PAN`. |
+
+Any field the source does not return is `null`. Codes and values outside the lists on this page are returned as received.
+
+### PAN status codes
+
+| `pan_status` | Meaning | Valid PAN |
+|---|---|---|
+| `E` | Existing and valid | Yes |
+| `EA` | Existing and valid, marked as amalgamation | Yes |
+| `EC` | Existing and valid, marked as acquisition | Yes |
+| `ED` | Existing and valid, marked as death | Yes |
+| `EI` | Existing and valid, marked as dissolution | Yes |
+| `EL` | Existing and valid, marked as liquidated | Yes |
+| `EM` | Existing and valid, marked as merger | Yes |
+| `EP` | Existing and valid, marked as partition | Yes |
+| `ES` | Existing and valid, marked as split | Yes |
+| `EU` | Existing and valid, marked as under liquidation | Yes |
+| `F` | Marked as fake | No |
+| `X` | Deactivated | No |
+| `D` | Deleted | No |
+| `I` | Inoperative | No |
+| `N` | Not found, or not a valid PAN. Never appears in `data`: the response is `IDTO_202` with `data: null`. | No |
+
+Every code except `N` is a completed check with `error_code: null`. All of them are billed.
+
+<Tip>
+Send an `Idempotency-Key` header (up to 255 characters) on every call. If a network error makes you retry with the same key and the same body, you get the first result back and are not charged again. See [Idempotency](/concepts/idempotency).
+</Tip>
+
+## Errors
+
+| Code | HTTP | Message | Billed |
+|---|---|---|---|
+| `IDTO_202` | 200 | Record is invalid or does not exist. | Yes |
+| `IDTO_101` | 400 | A required parameter is missing from the request. (`pan` missing) | No |
+| `IDTO_102` | 400 | A required parameter is missing from the request. (`name` or `dob` missing) | No |
+| `IDTO_001` | 400 | Invalid input. Please check the request and try again. | No |
+| `IDTO_001` | 400 | Invalid input: pan is empty after removing spaces and hyphens. Please check and retry. | No |
+| `IDTO_001` | 400 | Idempotency-Key must be at most 255 characters. | No |
+| `null` | 400 | Insufficient credits for this operation. | No |
+| `IDTO_001` | 422 | The body is not valid JSON or a field has the wrong type. The message names the field. | No |
+| `IDTO_004` | 409 | An identical request is already in progress; retry shortly. | No |
+| `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
+| `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No |
+| `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No |
+
+Errors on this endpoint carry `billed: false` and no `chargeble` or `user_consent` keys, except the over-length `Idempotency-Key` error, which also carries both as `"false"`. A missing or wrong `X-Client-ID` / `X-API-Key` pair returns 401 with a `detail` string and is not billed. The full code list is in [v2 error codes](/reference/v2-error-codes).
+
+## Test scenarios
+
+| Input | Expected result | Billed |
+|---|---|---|
+| A real PAN with the holder's name and date of birth | 200, `error_code: null`, `name_match: "Y"`, `dob_match: "Y"` | Yes |
+| The same PAN with a different name | 200, `error_code: null`, `name_match: "N"` | Yes |
+| A well-formed PAN that has no record | 200, `error_code: "IDTO_202"`, `data: null` | Yes |
+| Body without `pan` | 400, `IDTO_101` | No |
+| Body without `name` or `dob` | 400, `IDTO_102` | No |
+| `pan: "ABC"` | 400, `IDTO_001` | No |
+| `name` longer than 100 characters, or with a digit | 400, `IDTO_001` | No |
+| `dob: "2999-01-01"` or `dob: "01-01-1990"` | 400, `IDTO_001` | No |
+| `pan: 123` (a number) | 422, `IDTO_001` | No |
+| Same `Idempotency-Key`, same body, sent twice | Second call returns the first response | Charged once |
+| Same `Idempotency-Key`, different `name` | 422, `IDTO_010` | No |
+
+## On v1
+
+v1 also exposes `POST /verify/pan_lite` with the same request and the same `data` fields, plus `data.verification_id`, in the v1 envelope: a PAN that is not found returns `status: "failed"` with `IDTO_202` and is billed. Use v2 for new work. See [Migrate from v1](/migrate-from-v1).
+
+Was this page helpful? Email us at [tech@idto.ai](mailto:tech@idto.ai?subject=Docs%20feedback%3A%20Check%20a%20PAN%2C%20name%20and%20date%20of%20birth) with the page link.

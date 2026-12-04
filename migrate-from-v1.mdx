@@ -80,7 +80,9 @@ The v1 PAN endpoints `POST /verify/pan_verification`, `POST /verify/pan_all_in_o
 | --- | --- |
 | `pan_verification` | [`POST /v2/verify/pan_validation`](/api-reference/pan/pan-validation) |
 | `pan_all_in_one`, `pan_detailed` | [`POST /v2/verify/pan_detailed`](/api-reference/pan/pan-detailed) |
-| `pan_nsdl` | No direct match. Call [`POST /v2/verify/pan_validation`](/api-reference/pan/pan-validation) and compare the returned name with the one you hold. |
+| `pan_nsdl` | [`POST /v2/verify/pan_lite`](/api-reference/pan/pan-lite), which matches the name and date of birth you send against the PAN record. |
+
+v1 also exposes `POST /verify/pan_lite` with the same request and `data` fields (plus `data.verification_id`) in the v1 envelope. Move it to [`POST /v2/verify/pan_lite`](/api-reference/pan/pan-lite).
 
 ## Polling endpoints
 

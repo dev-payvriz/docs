@@ -279,6 +279,138 @@
           }
         }
       },
+      "PanLiteData": {
+        "type": "object",
+        "description": "Every key is always present. A value the source did not return is `null`.",
+        "properties": {
+          "pan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The PAN you sent, after spaces and hyphens are removed and letters are upper-cased."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name you sent, after trimming and collapsing repeated spaces. This is not the name on the PAN record."
+          },
+          "dob": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The date of birth you sent, `YYYY-MM-DD`."
+          },
+          "name_match": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`Y` when the name you sent matches the PAN record, `N` when it does not."
+          },
+          "dob_match": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`Y` when the date of birth you sent matches the PAN record, `N` when it does not."
+          },
+          "pan_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Income Tax Department PAN status code. `E` and the `E` codes `EA`, `EC`, `ED`, `EI`, `EL`, `EM`, `EP`, `ES`, `EU` mean the PAN exists and is valid; `F` fake, `X` deactivated, `D` deleted, `I` inoperative. A PAN that is not found (`N`) never appears here: it returns `IDTO_202` with `data: null`. A code not in this list is returned as received."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Overall verdict on the PAN, `VALID` or `INVALID`. Not the same as the top-level `status`."
+          },
+          "aadhaar_seeding_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Whether an Aadhaar is linked to the PAN: `Y` linked, `R` not linked, `NA` not applicable (a PAN that is not an individual's). Another value is returned as received."
+          },
+          "aadhaar_seeding_status_desc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Plain-text description of `aadhaar_seeding_status`, for example `Aadhaar is linked to PAN`."
+          }
+        },
+        "required": [
+          "pan",
+          "name",
+          "dob",
+          "name_match",
+          "dob_match",
+          "pan_status",
+          "status",
+          "aadhaar_seeding_status",
+          "aadhaar_seeding_status_desc"
+        ]
+      },
+      "PanLiteError": {
+        "type": "object",
+        "description": "A raised error from `/v2/verify/pan_lite`. Never billed. Unlike `V2ErrorEnvelope`, it carries no `chargeble` or `user_consent` keys, except on the over-length `Idempotency-Key` error. Authentication failures return `{\"detail\": \"...\"}` instead.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "error"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` only on the low-balance error."
+          },
+          "data": {
+            "type": "null"
+          },
+          "billed": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "tranx_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Present when the failed call was recorded."
+          },
+          "timestamp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Present when the failed call was recorded."
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "error_code",
+          "data",
+          "billed"
+        ]
+      },
       "PanDetailedData": {
         "type": "object",
         "properties": {
@@ -11809,6 +11941,458 @@
             }
           }
         ]
+      }
+    },
+    "/v2/verify/pan_lite": {
+      "post": {
+        "tags": [
+          "PAN"
+        ],
+        "summary": "Check a PAN, name and date of birth",
+        "description": "Checks a PAN against Income Tax Department records and tells you whether the name and date of birth you send match the record. Also returns the PAN status code and whether an Aadhaar is linked to the PAN. `pan`, `name` and `dob` are all required. To check a PAN on its own and get the name on record, use `pan_validation` instead.\n\nEvery completed check is billed, including a name or date of birth mismatch and a PAN that is not found (`IDTO_202`, `data: null`). Raised errors use the `PanLiteError` shape and are never billed. Authentication failures return `{\"detail\": \"...\"}`.",
+        "security": [
+          {
+            "ClientIdAuth": [],
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Make retries of this exact request safe. If the same key is replayed with an identical request body, the original result is returned without re-running the verification or billing again. If the same key is replayed with a different body, the request is rejected with `IDTO_010` (422). Omitting this header runs every request as new.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pan": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
+                    "description": "Ten characters: five letters, four digits, one letter. Spaces and hyphens are removed and letters are upper-cased before the check. Missing or empty returns `IDTO_101`.",
+                    "example": "ABCDE1234F"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Name to match against the PAN record. Letters, spaces and `. - / &` only, at most 100 characters after trimming and collapsing repeated spaces. Missing or empty returns `IDTO_102`.",
+                    "example": "RAHUL SHARMA"
+                  },
+                  "dob": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Date of birth to match, `YYYY-MM-DD`. Must be a real date and not in the future (India time). Missing or empty returns `IDTO_102`.",
+                    "example": "1990-01-01"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "description": "Optional reference of your own for this end user."
+                  }
+                },
+                "required": [
+                  "pan",
+                  "name",
+                  "dob"
+                ]
+              },
+              "examples": {
+                "basic": {
+                  "summary": "Check a PAN, name and date of birth",
+                  "value": {
+                    "pan": "ABCDE1234F",
+                    "name": "RAHUL SHARMA",
+                    "dob": "1990-01-01"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The check ran to completion. Billed. Branch on `error_code`: `null` with `data` present, or `IDTO_202` with `data: null` when the PAN is not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "success"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "`PAN verified successfully.`, `PAN found, but no details were returned.` when every `data` value is `null`, or `Record is invalid or does not exist.` on `IDTO_202`."
+                    },
+                    "error_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "`null` on a completed check, `IDTO_202` when the PAN is not found. Both are billed."
+                    },
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/PanLiteData"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "billed": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "tranx_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "message",
+                    "error_code",
+                    "data",
+                    "billed"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "PAN valid, name and date of birth match",
+                    "value": {
+                      "status": "success",
+                      "message": "PAN verified successfully.",
+                      "error_code": null,
+                      "data": {
+                        "pan": "ABCDE1234F",
+                        "name": "RAHUL SHARMA",
+                        "dob": "1990-01-01",
+                        "name_match": "Y",
+                        "dob_match": "Y",
+                        "pan_status": "E",
+                        "status": "VALID",
+                        "aadhaar_seeding_status": "Y",
+                        "aadhaar_seeding_status_desc": "Aadhaar is linked to PAN"
+                      },
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": true
+                    }
+                  },
+                  "name_mismatch": {
+                    "summary": "PAN valid, name does not match (billed)",
+                    "value": {
+                      "status": "success",
+                      "message": "PAN verified successfully.",
+                      "error_code": null,
+                      "data": {
+                        "pan": "ABCDE1234F",
+                        "name": "RAHUL SHARMA",
+                        "dob": "1990-01-01",
+                        "name_match": "N",
+                        "dob_match": "Y",
+                        "pan_status": "E",
+                        "status": "VALID",
+                        "aadhaar_seeding_status": "Y",
+                        "aadhaar_seeding_status_desc": "Aadhaar is linked to PAN"
+                      },
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": true
+                    }
+                  },
+                  "no_details": {
+                    "summary": "Check completed, no details returned (billed)",
+                    "value": {
+                      "status": "success",
+                      "message": "PAN found, but no details were returned.",
+                      "error_code": null,
+                      "data": {
+                        "pan": null,
+                        "name": null,
+                        "dob": null,
+                        "name_match": null,
+                        "dob_match": null,
+                        "pan_status": null,
+                        "status": null,
+                        "aadhaar_seeding_status": null,
+                        "aadhaar_seeding_status_desc": null
+                      },
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": true
+                    }
+                  },
+                  "not_found": {
+                    "summary": "PAN not found (IDTO_202, billed)",
+                    "value": {
+                      "status": "success",
+                      "message": "Record is invalid or does not exist.",
+                      "error_code": "IDTO_202",
+                      "data": null,
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, or your balance does not cover the call. Not billed. `IDTO_101`: `pan` missing. `IDTO_102`: `name` or `dob` missing. `IDTO_001`: `pan`, `name` or `dob` breaks a format rule, or the `Idempotency-Key` is longer than 255 characters. `error_code: null`: insufficient credits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanLiteError"
+                },
+                "examples": {
+                  "missing_pan": {
+                    "summary": "pan missing (IDTO_101)",
+                    "value": {
+                      "status": "error",
+                      "message": "A required parameter is missing from the request.",
+                      "error_code": "IDTO_101",
+                      "data": null,
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": false
+                    }
+                  },
+                  "missing_name_or_dob": {
+                    "summary": "name or dob missing (IDTO_102)",
+                    "value": {
+                      "status": "error",
+                      "message": "A required parameter is missing from the request.",
+                      "error_code": "IDTO_102",
+                      "data": null,
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": false
+                    }
+                  },
+                  "invalid_input": {
+                    "summary": "pan, name or dob breaks a format rule (IDTO_001)",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input. Please check the request and try again.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": false
+                    }
+                  },
+                  "pan_only_separators": {
+                    "summary": "pan made only of spaces and hyphens (IDTO_001)",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input: pan is empty after removing spaces and hyphens. Please check and retry.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false
+                    }
+                  },
+                  "insufficient_credits": {
+                    "summary": "Balance does not cover the call",
+                    "value": {
+                      "status": "error",
+                      "message": "Insufficient credits for this operation.",
+                      "error_code": null,
+                      "data": null,
+                      "billed": false
+                    }
+                  },
+                  "idempotency_key_too_long": {
+                    "summary": "Idempotency-Key longer than 255 characters",
+                    "value": {
+                      "status": "error",
+                      "message": "Idempotency-Key must be at most 255 characters.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "billed": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The `X-Client-ID` and `X-API-Key` pair is missing or not recognised. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "missing_keys": {
+                    "summary": "Credentials missing or invalid",
+                    "value": {
+                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still running. Retry after it finishes to receive the stored result. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanLiteError"
+                },
+                "examples": {
+                  "in_progress": {
+                    "summary": "Same Idempotency-Key still in flight",
+                    "value": {
+                      "status": "error",
+                      "message": "An identical request is already in progress; retry shortly.",
+                      "error_code": "IDTO_004",
+                      "data": null,
+                      "billed": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`IDTO_001` when the body is not valid JSON, is not an object, or a field has the wrong type: for a wrong type the message starts with `Invalid request` and names the field. `IDTO_010` when an `Idempotency-Key` is reused with a different body. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanLiteError"
+                },
+                "examples": {
+                  "unparseable": {
+                    "summary": "Body could not be parsed",
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input. Please check the request and try again.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false
+                    }
+                  },
+                  "idempotency_conflict": {
+                    "summary": "Idempotency-Key reused with a different body",
+                    "value": {
+                      "status": "error",
+                      "message": "Idempotency-Key was already used with a different request body.",
+                      "error_code": "IDTO_010",
+                      "data": null,
+                      "billed": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`IDTO_006`: the verification source is limiting requests. Retry with backoff. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanLiteError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "status": "error",
+                      "message": "Too many requests. Please wait a moment and retry.",
+                      "error_code": "IDTO_006",
+                      "data": null,
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`IDTO_007`: a configuration problem on idto's side for your account. Do not retry; write to tech@idto.ai. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanLiteError"
+                },
+                "examples": {
+                  "config_error": {
+                    "summary": "Service configuration issue",
+                    "value": {
+                      "status": "error",
+                      "message": "Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai.",
+                      "error_code": "IDTO_007",
+                      "data": null,
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`IDTO_008`: the verification source is down, did not answer within 15 seconds, or idto is shedding load. Retry with backoff. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanLiteError"
+                },
+                "examples": {
+                  "source_down": {
+                    "summary": "Source down",
+                    "value": {
+                      "status": "error",
+                      "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-12-05T10:15:30.204511+00:00",
+                      "billed": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v2/verify/pan_ocr": {

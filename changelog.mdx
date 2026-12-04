@@ -6,6 +6,13 @@ rss: true
 
 Each entry is dated by the day the change reached production. Subscribe with the RSS link at the top of this page.
 
+<Update label="December 5, 2026" tags={["Added"]}>
+**Added**
+
+- PAN Lite verification API added. [`POST /v2/verify/pan_lite`](/api-reference/pan/pan-lite) checks a PAN against tax department records and tells you whether the name and date of birth you send match it. Every completed check is billed, including a mismatch and a PAN that is not found (`IDTO_202`). Also available on v1 as `POST /verify/pan_lite`.
+
+</Update>
+
 <Update label="November 29, 2026" tags={["Improved"]}>
 **Improved**
 

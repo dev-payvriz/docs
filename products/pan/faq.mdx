@@ -16,7 +16,7 @@ No. OCR only reads the card. It returns the number, name, father's name and DOB 
 
 ### What happened to the v1 PAN endpoints?
 
-The v1 `pan_verification`, `pan_all_in_one`, `pan_detailed` and `pan_nsdl` endpoints are no longer documented. Use [PAN validation](/api-reference/pan/pan-validation) or [PAN detailed](/api-reference/pan/pan-detailed) on v2 for new work: `pan_verification` maps to `pan_validation`; `pan_all_in_one` and v1 `pan_detailed` map to `pan_detailed`. v2 has no name and date of birth match like `pan_nsdl`: compare the name returned by PAN validation or PAN detailed with the name you hold. v2 gives you `Idempotency-Key` support, a `billed` flag on every response and one error format. See [Migrate from v1](/migrate-from-v1).
+The v1 `pan_verification`, `pan_all_in_one`, `pan_detailed` and `pan_nsdl` endpoints are no longer documented. Use [PAN validation](/api-reference/pan/pan-validation) or [PAN detailed](/api-reference/pan/pan-detailed) on v2 for new work: `pan_verification` maps to `pan_validation`; `pan_all_in_one` and v1 `pan_detailed` map to `pan_detailed`. For a name and date of birth match like `pan_nsdl`, use [PAN Lite](/api-reference/pan/pan-lite). v2 gives you `Idempotency-Key` support, a `billed` flag on every response and one error format. See [Migrate from v1](/migrate-from-v1).
 
 ## Input and validation
 
