@@ -92,6 +92,7 @@
               "api-reference/aadhaar/digilocker-initiate-session",
               "api-reference/aadhaar/digilocker-get-reference",
               "api-reference/aadhaar/digilocker-user-details",
+              "api-reference/aadhaar/digilocker-pan-details",
               "api-reference/aadhaar/digilocker-fetch-aadhaar",
               "api-reference/aadhaar/digilocker-verify-account",
               "api-reference/aadhaar/aadhaar-ocr-v1",

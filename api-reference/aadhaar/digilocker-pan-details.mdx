@@ -1,0 +1,70 @@
+---
+title: "Get PAN details from DigiLocker"
+sidebarTitle: "DigiLocker: PAN details"
+description: "Return the PAN number, name, date of birth and gender from the holder's DigiLocker, as JSON."
+openapi: "openapi2.0.json POST /verify/digilocker/pan_details"
+---
+
+Returns the PAN, name, date of birth and gender from the holder's "PAN Verification Record" in DigiLocker, as JSON. Use it when you need the PAN as data. To keep the document itself, use [Download the PAN PDF](/api-reference/aadhaar/digilocker-fetch-pan).
+
+## Flow
+
+1. Call [Start a DigiLocker session](/api-reference/aadhaar/digilocker-initiate-session) with `documents_for_consent` set to `["PANCR"]`, so the holder is asked to share their PAN.
+2. The holder signs in and consents on DigiLocker. Exchange the returned `code` with [Get a reference key](/api-reference/aadhaar/digilocker-get-reference).
+3. Call this endpoint with the `reference_key`. The key is valid for one hour. You can call it more than once while it is valid, and each call is charged.
+
+See the [DigiLocker guide](/guides/digilocker-integration).
+
+<Warning>
+The PAN is returned in full, not masked. Treat it as sensitive: do not log it, and store it only where you need it.
+</Warning>
+
+## Environments
+
+| Environment | Base URL | Notes |
+|---|---|---|
+| Production | `https://prod.idto.ai` | Keys from the dashboard after go-live. Billed. |
+| Staging | `https://dev.idto.ai` | Keys on request from your idto account manager. Calls reach live sources, so use identities you are authorised to verify. Staging credits are deducted from your staging account. |
+
+## Billing
+
+Charged only when the response `status` is `success`, which is every time the details are returned. A charged response also carries `"chargeble": "true"` and `"user_consent": "true"` (spelled as the API returns them). Errors are not charged.
+
+Inside an idto workflow session that bills the PAN step, pass `workflow_session_token` and the call is not billed separately.
+
+<Warning>
+This endpoint has no idempotency support. A retry after a timeout runs the call again and can be charged twice.
+</Warning>
+
+## Errors
+
+| Case | HTTP | Body | Billed |
+|---|---|---|---|
+| Missing or invalid credentials | 401 | `{"detail": "Authentication required. ..."}` | No |
+| Client or account inactive | 403 | `{"detail": "Client is inactive"}` or `{"detail": "Customer is inactive"}` | No |
+| Client has no account | 404 | `{"detail": "Customer not found for this client"}` | No |
+| `reference_key` empty | 400 | `{"detail": {"status": "error", "message": "reference_key is required", "error_code": null, "data": null, "tranx_id": "...", "timestamp": "..."}}` | No |
+| `reference_key` unknown | 404 | Same shape, `message` "Reference key not found" | No |
+| `reference_key` older than one hour | 410 | Same shape, `message` "Reference key expired". Start again from `initiate_session` | No |
+| Holder did not consent to share PAN, or no PAN available | 403 | Same shape, `error_code` "2005". Ask the holder to retry and allow PAN, or use another PAN method | No |
+| No PAN in the holder's DigiLocker | 404 | Same shape, `error_code` "2007", `message` "PAN Verification Record not found in issued docs" | No |
+| PAN document could not be fetched | 502 | Same shape, `error_code` "2009". Retry, then restart from `initiate_session` | No |
+| Not enough credits | 400 | Same shape, `message` "Insufficient credits for this operation." | No |
+| A required field missing or of the wrong type | 422 | `{"detail": [{"loc": [...], "msg": "...", "type": "..."}]}` | No |
+| Failure on idto's side | 500 | Our side failed. Retry once after a few seconds (this endpoint has no Idempotency-Key); if it persists, write to tech@idto.ai with the request time. | No |
+
+## Test scenarios
+
+| Input | Expected result | Billed |
+|---|---|---|
+| A `reference_key` from a holder who shared their PAN | 200, `status: "success"`, `pan` populated | Yes |
+| A holder who did not allow PAN | 403, `error_code` "2005" | No |
+| A holder with no PAN in DigiLocker | 404, `error_code` "2007" | No |
+| `{"reference_key": ""}` | 400, "reference_key is required" | No |
+| A made-up `reference_key` | 404, "Reference key not found" | No |
+| A `reference_key` older than one hour | 410, "Reference key expired" | No |
+| `{}` | 422, `{"detail": [...]}` | No |
+
+Questions: [Aadhaar FAQ](/products/aadhaar/faq).
+
+Was this page helpful? Email us at [tech@idto.ai](mailto:tech@idto.ai?subject=Docs%20feedback%3A%20Get%20PAN%20details%20from%20DigiLocker) with the page link.
