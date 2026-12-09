@@ -61,7 +61,7 @@ These are v1 endpoints: responses use the v1 shape, there is no `Idempotency-Key
     | `consent_purpose` | Yes | Shown to the user |
     | `redirect_url` | Yes | Where the user returns after consent |
     | `redirect_to_signup` | No | `true` sends users without an account to sign up |
-    | `documents_for_consent` | No | Documents to request consent for |
+    | `documents_for_consent` | No | Document type codes from `GET /verify/digilocker/doc_master`. Not validated by the API |
     | `state` | No | Your own value, to match the callback to your user |
 
     ```json
