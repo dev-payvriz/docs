@@ -37,6 +37,8 @@ This endpoint has no idempotency support. A retry after a timeout runs the call 
 - `state` comes back unchanged. Use letters, digits, `-` and `_` only; other characters can be cut short on the way back.
 - `redirect_to_signup: true` opens DigiLocker's sign-up page instead of sign-in, for users without an account. Check first with [Check a DigiLocker account](/api-reference/aadhaar/digilocker-verify-account).
 - `consent` and `consent_purpose` are required. Record the user's consent before you call.
+- `documents_for_consent` takes document type codes from [DigiLocker document types](/api-reference/aadhaar/digilocker-doc-master). The API does not validate them: an unknown code still returns a `url`.
+- idto sets no expiry on the `url`, but DigiLocker limits how long the returned `code` stays valid. Send the user to the `url` and exchange the `code` promptly.
 - The returned `url` carries your brand name, as set on your idto account, in its `service_name` parameter. Open the `url` as returned; do not rebuild it.
 
 ## Errors

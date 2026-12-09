@@ -6973,6 +6973,9 @@
           },
           "422": {
             "$ref": "#/components/responses/ValidationError422"
+          },
+          "500": {
+            "description": "DigiLocker failed the exchange, or our side failed. The body is not part of the contract. Retry once after a few seconds; this endpoint has no Idempotency-Key, so a retry can be charged again if the first call went through. Not billed."
           }
         }
       }
@@ -6983,7 +6986,7 @@
           "DigiLocker"
         ],
         "summary": "Start a DigiLocker consent session",
-        "description": "Returns a `url` to open in the end user's browser. After the user signs in to DigiLocker and consents, the browser is redirected to your `redirect_url` with the query parameters `code`, `codeVerifier`, `clientId` and `state`. Charged when the `url` is returned.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
+        "description": "Returns a `url` to open in the end user's browser. After the user signs in to DigiLocker and consents, the browser is redirected to your `redirect_url` with the query parameters `code`, `codeVerifier`, `clientId` and `state`. Charged when the `url` is returned. idto sets no expiry on the `url`, but DigiLocker limits how long the returned `code` stays valid, so send the user to the `url` and exchange the `code` promptly.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
         "security": [
           {
             "ClientIdAuth": [],
@@ -7026,7 +7029,7 @@
                       "type": "string"
                     },
                     "default": [],
-                    "description": "Optional. Passed to DigiLocker as the documents to request consent for."
+                    "description": "Optional. Document type codes from `GET /verify/digilocker/doc_master`, passed to DigiLocker as the documents to request consent for. The API does not validate them: an unknown code still returns a `url`."
                   },
                   "state": {
                     "type": "string",
