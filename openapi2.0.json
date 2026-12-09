@@ -7491,6 +7491,350 @@
         }
       }
     },
+    "/verify/digilocker/pan_details": {
+      "post": {
+        "tags": [
+          "DigiLocker"
+        ],
+        "summary": "Get PAN details from DigiLocker",
+        "description": "Returns the PAN number, name, date of birth and gender from the PAN Verification Record in the user's DigiLocker, as JSON. Use a `reference_key` from `/verify/digilocker/get_reference`, valid for one hour. Start the session with `documents_for_consent` `[\"PANCR\"]` so the user is asked to share PAN. The PAN is returned in full, not masked. Charged when the details are returned. Inside a workflow session that bills the PAN step, pass `workflow_session_token` and the call is not billed separately.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
+        "security": [
+          {
+            "ClientIdAuth": [],
+            "ApiKeyAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reference_key"
+                ],
+                "properties": {
+                  "reference_key": {
+                    "type": "string",
+                    "description": "From `/verify/digilocker/get_reference`. Valid for one hour."
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "description": "Your own identifier for the end user, stored with the call."
+                  },
+                  "workflow_session_token": {
+                    "type": "string",
+                    "description": "Optional. The workflow session token, when the call is a step of a workflow session that bills this step."
+                  }
+                }
+              },
+              "example": {
+                "reference_key": "1759313730123_a1b2c3d4e5f6"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "PAN details returned. Charged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "success"
+                      ]
+                    },
+                    "pan": {
+                      "type": "object",
+                      "required": [
+                        "pan_number"
+                      ],
+                      "properties": {
+                        "pan_number": {
+                          "type": "string",
+                          "description": "PAN number, not masked."
+                        },
+                        "full_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Name of the PAN holder."
+                        },
+                        "dob": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Date of birth as YYYY-MM-DD."
+                        },
+                        "gender": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Gender code as issued, for example `M`."
+                        },
+                        "status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Status code on the issued PAN record, as issued."
+                        }
+                      }
+                    },
+                    "chargeble": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ],
+                      "description": "`\"true\"` on a charged call. Absent when not billed."
+                    },
+                    "user_consent": {
+                      "type": "string",
+                      "enum": [
+                        "true"
+                      ],
+                      "description": "`\"true\"` on a charged call. Absent when not billed."
+                    },
+                    "tranx_id": {
+                      "type": "string",
+                      "description": "idto transaction id. Quote it to support."
+                    },
+                    "timestamp": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "pan"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "PAN details",
+                    "value": {
+                      "status": "success",
+                      "pan": {
+                        "pan_number": "ABCDE1234F",
+                        "full_name": "RAHUL SHARMA",
+                        "dob": "1990-01-01",
+                        "gender": "M",
+                        "status": "A"
+                      },
+                      "chargeble": "true",
+                      "user_consent": "true",
+                      "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                      "timestamp": "2026-10-01T10:15:30.123456"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`reference_key` is empty, or your credit balance is too low. Not charged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "empty_reference_key": {
+                    "summary": "Empty reference_key",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "reference_key is required",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  },
+                  "insufficient_credits": {
+                    "summary": "Not enough credits",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "Insufficient credits for this operation.",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown `reference_key`, or the user's DigiLocker holds no PAN (error_code 2007). Not charged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Unknown reference_key",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "Reference key not found",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  },
+                  "pan_not_found": {
+                    "summary": "No PAN in DigiLocker",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "PAN Verification Record not found in issued docs",
+                        "error_code": "2007",
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The `reference_key` is older than one hour. Start again from `initiate_session`. Not charged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "expired": {
+                    "summary": "Expired",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "Reference key expired",
+                        "error_code": null,
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credentials missing or invalid. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "missing_auth": {
+                    "summary": "Missing or invalid credentials",
+                    "value": {
+                      "detail": "Authentication required. Provide either a valid JWT token, API key + client ID, or SDK token."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user did not consent to share PAN (error_code 2005), or the client or account is inactive. Not billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/V1WrappedError"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "detail": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "no_consent": {
+                    "summary": "No consent or no PAN",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "The user did not consent to share PAN, or no PAN is available in their DigiLocker. Ask them to retry and allow PAN, or use another PAN method.",
+                        "error_code": "2005",
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  },
+                  "inactive": {
+                    "summary": "Inactive client",
+                    "value": {
+                      "detail": "Client is inactive"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          },
+          "502": {
+            "description": "The PAN document could not be fetched from DigiLocker (error_code 2009). Retry, or restart the flow from initiate_session. Not charged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "fetch_failed": {
+                    "summary": "Fetch failed",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "We could not fetch the PAN document from DigiLocker right now. Retry the request, or restart the flow from initiate_session.",
+                        "error_code": "2009",
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/verify/digilocker/verify_account": {
       "post": {
         "tags": [
@@ -20912,18 +21256,38 @@
             }
           },
           "403": {
-            "description": "Client or account inactive. Not billed.",
+            "description": "The user did not consent to share PAN (error_code 2005), or the client or account is inactive. Not billed.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "detail": {
-                      "type": "string"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/V1WrappedError"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "detail": {
+                          "type": "string"
+                        }
+                      }
                     }
-                  }
+                  ]
                 },
                 "examples": {
+                  "no_consent": {
+                    "summary": "No consent or no PAN",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "The user did not consent to share PAN, or no PAN is available in their DigiLocker. Ask them to retry and allow PAN, or use another PAN method.",
+                        "error_code": "2005",
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  },
                   "inactive": {
                     "summary": "Inactive client",
                     "value": {
@@ -20939,6 +21303,31 @@
           },
           "500": {
             "description": "Our side failed. The body is not part of the contract. Retry once after a few seconds; this endpoint has no Idempotency-Key, so a retry can be charged again if the first call went through. Not billed."
+          },
+          "502": {
+            "description": "The document could not be fetched from DigiLocker (error_code 2009). Retry, or restart the flow from initiate_session. Not charged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "fetch_failed": {
+                    "summary": "Fetch failed",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "We could not fetch the PAN document from DigiLocker right now. Retry the request, or restart the flow from initiate_session.",
+                        "error_code": "2009",
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -21130,18 +21519,38 @@
             }
           },
           "403": {
-            "description": "Client or account inactive. Not billed.",
+            "description": "The user did not consent to share PAN (error_code 2005), or the client or account is inactive. Not billed.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "detail": {
-                      "type": "string"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/V1WrappedError"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "detail": {
+                          "type": "string"
+                        }
+                      }
                     }
-                  }
+                  ]
                 },
                 "examples": {
+                  "no_consent": {
+                    "summary": "No consent or no PAN",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "The user did not consent to share PAN, or no PAN is available in their DigiLocker. Ask them to retry and allow PAN, or use another PAN method.",
+                        "error_code": "2005",
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  },
                   "inactive": {
                     "summary": "Inactive client",
                     "value": {
@@ -21157,6 +21566,31 @@
           },
           "500": {
             "description": "Our side failed. The body is not part of the contract. Retry once after a few seconds; this endpoint has no Idempotency-Key, so a retry can be charged again if the first call went through. Not billed."
+          },
+          "502": {
+            "description": "The document could not be fetched from DigiLocker (error_code 2009). Retry, or restart the flow from initiate_session. Not charged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1WrappedError"
+                },
+                "examples": {
+                  "fetch_failed": {
+                    "summary": "Fetch failed",
+                    "value": {
+                      "detail": {
+                        "status": "error",
+                        "message": "We could not fetch the PAN document from DigiLocker right now. Retry the request, or restart the flow from initiate_session.",
+                        "error_code": "2009",
+                        "data": null,
+                        "tranx_id": "8f14e45f-ceea-467e-bd93-4a2c11e0a1b2",
+                        "timestamp": "2026-10-01T10:15:30.123456"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
