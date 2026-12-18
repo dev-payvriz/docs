@@ -3145,8 +3145,8 @@
         "tags": [
           "Bank Account"
         ],
-        "summary": "Verify a bank account (penny drop or pennyless)",
-        "description": "Confirms that a bank account exists and can receive money, and returns the name registered on it. A valid account returns `error_code: null` with `data`. An invalid, closed or non-existent account returns HTTP 200 with `error_code: \"IDTO_202\"` and `data: null`. Both are billed. Any other failure is a non-2xx error and is never billed.\n\nWhen you do not send an `Idempotency-Key`, idto still blocks a second identical request (same body) while the first is running: the second gets `IDTO_004` (409). Once the first finishes, an identical request runs again and is billed again. Send an `Idempotency-Key` to have retries replay the stored result instead.\n\n**Pennyless:** v2 has no separate pennyless route. When idto enables pennyless verification on your account, this same call validates the account without transferring money to it. If a pennyless check is not available or does not complete, the call is served by penny drop as usual. `data.utr` is left out in this mode. The request, the other documented response fields, the codes and the billing are the same either way; some optional `extras` values may be `null` on a pennyless result. The v1 equivalent is `POST /verify/bank_verification/pennyless`.\n\nRaised errors use the v2 error envelope (`V2ErrorEnvelope`). Authentication failures return `{\"detail\": \"...\"}`.",
+        "summary": "Verify a bank account (Pennydrop: v2)",
+        "description": "Confirms that a bank account exists and can receive money, and returns the name registered on it. A valid account returns `error_code: null` with `data`. An invalid, closed or non-existent account returns HTTP 200 with `error_code: \"IDTO_202\"` and `data: null`. Both are billed. Any other failure is a non-2xx error and is never billed.\n\nWhen you do not send an `Idempotency-Key`, idto still blocks a second identical request (same body) while the first is running: the second gets `IDTO_004` (409). Once the first finishes, an identical request runs again and is billed again. Send an `Idempotency-Key` to have retries replay the stored result instead.\n\n**Pennyless:** when idto enables pennyless verification on your account, this same call validates the account without transferring money to it. If a pennyless check is not available or does not complete, the call is served by penny drop as usual. `data.utr` is left out in this mode. The request, the other documented response fields, the codes and the billing are the same either way; some optional `extras` values may be `null` on a pennyless result. To always validate without a transfer, call `POST /v2/verify/bank_verification/pennyless`. The v1 equivalent is `POST /verify/bank_verification/pennyless`.\n\nRaised errors use the v2 error envelope (`V2ErrorEnvelope`). Authentication failures return `{\"detail\": \"...\"}`.",
         "security": [
           {
             "ClientIdAuth": [],
@@ -3523,12 +3523,429 @@
         }
       }
     },
+    "/v2/verify/bank_verification/pennyless": {
+      "post": {
+        "tags": [
+          "Bank Account"
+        ],
+        "summary": "Verify a bank account (Pennyless: v2)",
+        "description": "Verifies a bank account without moving any money to it, from the account number and the IFSC code. Returns canonical fields (`account_status`, `account_holder_name`, `account_number` masked to the last 4 digits, `account_ifsc`, `failure_reason`, `extras`). `extras` is always an empty object on this route.\n\n**Setup:** the call uses the pennyless setup on your account, the same one that serves `POST /verify/bank_verification/pennyless` (the v1 equivalent). This route never falls back to penny drop. A 400 without an `error_code` means pennyless verification is not set up on your account.\n\n**Response contract:** every 2xx response is `status: \"success\"` and is billed. A valid account returns `error_code: null` with `data`. An account that cannot be validated returns `error_code: \"IDTO_202\"` with `data: null`. Only a raised error returns `status: \"error\"`, and a raised error is never billed. Branch on `error_code`, not on `status`. Every response carries `billed`. Authenticate with your `X-Client-ID` and `X-API-KEY` headers.\n\n**Codes:** `IDTO_202` (200, account invalid or does not exist, billed), `IDTO_001` (missing or invalid field, 400 or 422), `IDTO_401` (invalid account number, 400), `IDTO_402` (invalid IFSC, 400), `IDTO_101` and `IDTO_102` (required parameter missing, 400), `IDTO_004` (duplicate request, 409), `IDTO_009` (insufficient credits, 402), `IDTO_006` (rate limited, 429), `IDTO_007` (config error, 500), `IDTO_008`, `IDTO_103` and `IDTO_403` (could not be completed, retry shortly, 503).\n\n**Idempotency-Key:** a key is scoped to your account, not to the endpoint. Sending a key you already used on `POST /v2/verify/bank_verification` with the same body returns that earlier response. Use a fresh key for every new request.",
+        "operationId": "post_v2_verify_bank_verification_pennyless",
+        "security": [
+          {
+            "ClientIdAuth": [],
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Optional, at most 255 characters, scoped to your account. Replaying a key with the same body returns the stored result of the first call without running or billing again (kept for 48 hours). The same key with a different body returns `IDTO_010` (422). The same key while the first call is still running returns `IDTO_004` (409). If the first call returned an error, nothing is stored and a retry runs again. Without this header, identical concurrent requests are still blocked with `IDTO_004`.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "example": "order-1001-bank"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "account_number": {
+                    "type": "string",
+                    "description": "Account number, 6 to 40 letters or digits, no spaces or symbols.",
+                    "pattern": "^[A-Za-z0-9]{6,40}$"
+                  },
+                  "ifsc": {
+                    "type": "string",
+                    "description": "IFSC of the account's branch: 4 letters, a zero, then 6 letters or digits. Case-insensitive. Also accepted as `ifsc_code`.",
+                    "pattern": "^[A-Za-z]{4}0[A-Za-z0-9]{6}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Optional. The name you expect on the account. The response carries no match result for it, so compare it with `data.account_holder_name` yourself."
+                  },
+                  "reference_id": {
+                    "type": "string",
+                    "description": "Optional. Your own reference for this check, 1 to 40 letters, digits or hyphens.",
+                    "pattern": "^[A-Za-z0-9-]{1,40}$"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "description": "Optional. Your identifier for the end user, stored with the call."
+                  },
+                  "workflow_session_token": {
+                    "type": "string",
+                    "description": "Optional. Set only when this call runs inside an idto workflow session. If that session is priced per workflow, the call is free and `billed` is `false`."
+                  }
+                },
+                "required": [
+                  "account_number",
+                  "ifsc"
+                ]
+              },
+              "examples": {
+                "basic": {
+                  "summary": "Account number and IFSC",
+                  "value": {
+                    "account_number": "000111222333",
+                    "ifsc": "ABCD0123456"
+                  }
+                },
+                "full": {
+                  "summary": "With expected name and your reference",
+                  "value": {
+                    "account_number": "000111222333",
+                    "ifsc": "ABCD0123456",
+                    "name": "RAHUL SHARMA",
+                    "reference_id": "order-1001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification completed. Inspect `error_code` for the business result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "success"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "error_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        null,
+                        "IDTO_202"
+                      ],
+                      "description": "`null` when the account is valid. `IDTO_202` when the account is invalid or does not exist; `data` is then `null`. Both outcomes are billed."
+                    },
+                    "data": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "account_status": {
+                              "type": "string",
+                              "enum": [
+                                "VALID"
+                              ]
+                            },
+                            "account_holder_name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "account_number": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Masked."
+                            },
+                            "account_ifsc": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "failure_reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "extras": {
+                              "type": "object",
+                              "description": "Always an empty object on this route."
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "billed": {
+                      "type": "boolean",
+                      "description": "`true` when this call was charged. `false` only when a per-workflow priced `workflow_session_token` covers the call."
+                    },
+                    "chargeble": {
+                      "type": "string",
+                      "enum": [
+                        "true",
+                        "false"
+                      ],
+                      "description": "Legacy string form of `billed`."
+                    },
+                    "user_consent": {
+                      "type": "string",
+                      "enum": [
+                        "true",
+                        "false"
+                      ],
+                      "description": "Legacy string form of `billed`."
+                    },
+                    "tranx_id": {
+                      "type": "string",
+                      "description": "idto transaction id. Quote it to support."
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "message",
+                    "error_code",
+                    "data",
+                    "billed"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Account valid",
+                    "value": {
+                      "status": "success",
+                      "message": "Bank account verified successfully.",
+                      "error_code": null,
+                      "data": {
+                        "account_status": "VALID",
+                        "account_holder_name": "RAHUL SHARMA",
+                        "account_number": "XXXXXX1234",
+                        "account_ifsc": "ABCD0123456",
+                        "failure_reason": null,
+                        "extras": {}
+                      },
+                      "billed": true,
+                      "chargeble": "true",
+                      "user_consent": "true",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  },
+                  "no_record": {
+                    "summary": "Account invalid or does not exist (billed)",
+                    "value": {
+                      "status": "success",
+                      "message": "Bank account is invalid or does not exist.",
+                      "error_code": "IDTO_202",
+                      "data": null,
+                      "billed": true,
+                      "chargeble": "true",
+                      "user_consent": "true",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (`IDTO_001`, `IDTO_401`, `IDTO_402`, `IDTO_101`, `IDTO_102`), or pennyless verification is not set up on your account (no `error_code`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "invalid_input": {
+                    "value": {
+                      "status": "error",
+                      "message": "Invalid input. Please check the request and try again.",
+                      "error_code": "IDTO_001",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  },
+                  "invalid_ifsc": {
+                    "value": {
+                      "status": "error",
+                      "message": "The IFSC code provided is invalid.",
+                      "error_code": "IDTO_402",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  },
+                  "input_rejected": {
+                    "value": {
+                      "status": "error",
+                      "message": "The account number or IFSC code was not accepted. Check both and try again.",
+                      "error_code": "IDTO_402",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authentication credentials (`X-Client-ID` / `X-API-KEY`)."
+          },
+          "402": {
+            "description": "Insufficient credits or balance (`IDTO_009`). Recharge and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "insufficient_credits": {
+                    "value": {
+                      "status": "error",
+                      "message": "Insufficient credits or balance. Recharge, or ask your account owner to add credits.",
+                      "error_code": "IDTO_009",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate request (`IDTO_004`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request body failed schema validation (`IDTO_001`), for example a required field is missing or of the wrong type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (`IDTO_006`). Retry after a short wait.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "status": "error",
+                      "message": "Too many requests. Please wait a moment and retry.",
+                      "error_code": "IDTO_006",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Configuration error (`IDTO_007`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "server_error": {
+                    "value": {
+                      "status": "error",
+                      "message": "Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai.",
+                      "error_code": "IDTO_007",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Verification could not be completed right now (`IDTO_008`, `IDTO_103`, `IDTO_403`). Retry shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ErrorEnvelope"
+                },
+                "examples": {
+                  "unavailable": {
+                    "value": {
+                      "status": "error",
+                      "message": "The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later.",
+                      "error_code": "IDTO_008",
+                      "data": null,
+                      "billed": false,
+                      "chargeble": "false",
+                      "user_consent": "false",
+                      "tranx_id": "0d2a0f1a-3f8f-4f16-b0fa-7d0df6d4f123",
+                      "timestamp": "2026-07-11T10:20:30.123456"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/verify/bank_verification/pennyless": {
       "post": {
         "tags": [
           "Bank Account"
         ],
-        "summary": "Verify a bank account without a penny drop",
+        "summary": "Verify a bank account (Pennyless: v1)",
         "description": "Checks a bank account by account number and IFSC without sending a deposit to it. Charged only when the response `status` is `success`. This endpoint has no idempotency support: a retry can be charged twice. Prefer [Bank verification](/api-reference/bank/bank-verification) when you need a fixed response contract and safe retries.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
         "security": [
           {
@@ -17182,7 +17599,7 @@
         "tags": [
           "Bank Account"
         ],
-        "summary": "Verify a bank account by penny drop (v1)",
+        "summary": "Verify a bank account (Pennydrop: v1)",
         "description": "Deposits a small amount to the account and returns what the bank reports. v1 endpoint: no `Idempotency-Key` support, so a retried call can be charged twice.\n\nRaised errors use the v1 shapes, always under `detail`: an object `{\"detail\": {...}}` for a failed verification, a string `{\"detail\": \"...\"}` for authentication and some input checks, and a list `{\"detail\": [...]}` for request validation.",
         "security": [
           {

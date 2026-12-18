@@ -172,6 +172,7 @@
             "pages": [
               "products/bank/overview",
               "api-reference/bank/bank-verification",
+              "api-reference/bank/bank-verification-pennyless-v2",
               "api-reference/bank/bank-verification-pennyless",
               "api-reference/bank/vpa-verification",
               "api-reference/bank/bank-verification-v1",
