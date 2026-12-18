@@ -6,6 +6,13 @@ rss: true
 
 Each entry is dated by the day the change reached production. Subscribe with the RSS link at the top of this page.
 
+<Update label="December 18, 2026" tags={["Added"]}>
+**Added**
+
+- Pennyless verification on v2. When idto enables it on your account, [`POST /v2/verify/bank_verification`](/api-reference/bank/bank-verification#transfer-reference-utr-setting) validates the account without transferring money to it. If a pennyless check is not available or does not complete, the call is served by penny drop as usual. The request, the codes and the billing are unchanged; the transfer reference is left out and some optional `extras` values may be `null`. There is no separate v2 pennyless route.
+
+</Update>
+
 <Update label="December 5, 2026" tags={["Added"]}>
 **Added**
 
