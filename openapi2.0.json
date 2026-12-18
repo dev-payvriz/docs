@@ -3145,7 +3145,7 @@
         "tags": [
           "Bank Account"
         ],
-        "summary": "Verify a bank account (penny drop)",
+        "summary": "Verify a bank account (penny drop or pennyless)",
         "description": "Confirms that a bank account exists and can receive money, and returns the name registered on it. A valid account returns `error_code: null` with `data`. An invalid, closed or non-existent account returns HTTP 200 with `error_code: \"IDTO_202\"` and `data: null`. Both are billed. Any other failure is a non-2xx error and is never billed.\n\nWhen you do not send an `Idempotency-Key`, idto still blocks a second identical request (same body) while the first is running: the second gets `IDTO_004` (409). Once the first finishes, an identical request runs again and is billed again. Send an `Idempotency-Key` to have retries replay the stored result instead.\n\n**Pennyless:** v2 has no separate pennyless route. When idto enables pennyless verification on your account, this same call validates the account without transferring money to it. If a pennyless check is not available or does not complete, the call is served by penny drop as usual. `data.utr` is left out in this mode. The request, the other documented response fields, the codes and the billing are the same either way; some optional `extras` values may be `null` on a pennyless result. The v1 equivalent is `POST /verify/bank_verification/pennyless`.\n\nRaised errors use the v2 error envelope (`V2ErrorEnvelope`). Authentication failures return `{\"detail\": \"...\"}`.",
         "security": [
           {
