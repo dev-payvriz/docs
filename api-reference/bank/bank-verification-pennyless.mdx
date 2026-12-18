@@ -1,6 +1,6 @@
 ---
-title: "Verify a bank account (pennyless only)"
-sidebarTitle: "Pennyless bank verification"
+title: "Verify a bank account (Pennyless: v1)"
+sidebarTitle: "Pennyless bank verification (v1)"
 description: "Check a bank account by account number and IFSC without sending a deposit to it. v1 endpoint, charged only on a success status."
 openapi: "openapi2.0.json POST /verify/bank_verification/pennyless"
 ---
@@ -19,7 +19,7 @@ Send an account number and IFSC. idto checks the account without crediting a dep
 Charged only when the response `status` is `success`. A charged response also carries `"chargeble": "true"` and `"user_consent": "true"` (spelled as the API returns them). A response without them was not charged, including a 200 response whose `status` is not `success`.
 
 <Warning>
-This endpoint has no idempotency support. A retry after a timeout runs the check again and can be charged twice. If you need safe retries and one fixed response shape, use [Bank verification](/api-reference/bank/bank-verification), which accepts an `Idempotency-Key`.
+This endpoint has no idempotency support. A retry after a timeout runs the check again and can be charged twice. If you need safe retries and one fixed response shape, use [Verify a bank account (Pennyless: v2)](/api-reference/bank/bank-verification-pennyless-v2), which accepts an `Idempotency-Key`.
 </Warning>
 
 ## Response fields

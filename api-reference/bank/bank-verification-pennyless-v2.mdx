@@ -1,0 +1,87 @@
+---
+title: "Verify a bank account (Pennyless: v2)"
+sidebarTitle: "Pennyless bank verification (v2)"
+description: "Confirm a bank account exists and get the name registered on it, without sending money to it. Invalid accounts return a billed IDTO_202 result, not an error."
+openapi: "openapi2.0.json POST /v2/verify/bank_verification/pennyless"
+---
+
+Send an account number and IFSC. idto validates the account without transferring any money to it, so the account holder sees no transaction, and returns the name the bank holds for it. This route never falls back to a penny drop. To validate with a penny drop instead, use [Verify a bank account (Pennydrop: v2)](/api-reference/bank/bank-verification).
+
+The request is the same as the penny drop v2 call. Every response has the same shape. Branch on `error_code`, never on `status`:
+
+- `error_code: null` with `data`: the account is valid. Billed.
+- `error_code: "IDTO_202"` with `data: null`: the account is invalid, closed or does not exist. Billed, because the check ran to a definitive answer.
+- Any non-2xx response: the check did not complete. Never billed.
+
+Billed calls are charged at the pennyless verification price on your account.
+
+## Environments
+
+| Environment | Base URL | Notes |
+|---|---|---|
+| Production | `https://prod.idto.ai` | Keys from the dashboard after go-live. Billed. |
+| Staging | `https://dev.idto.ai` | Keys on request from your idto account manager. Calls reach live sources, so use identities you are authorised to verify. Staging credits are deducted from your staging account. |
+
+## Setup
+
+The call uses the pennyless setup on your account, the same one that serves the v1 [`POST /verify/bank_verification/pennyless`](/api-reference/bank/bank-verification-pennyless). A 400 without an `error_code` means pennyless verification is not set up on your account. Ask your account manager to enable it.
+
+## Name check
+
+`name` in the request is optional and is not scored. Compare `data.account_holder_name` with the name you hold, for example with your own fuzzy match, before you pay out.
+
+## Retries and duplicate protection
+
+While a request is running, a second request with the identical body gets `IDTO_004` (409) and nothing is charged. Once the first finishes, an identical request runs again and is billed again.
+
+To make retries safe after a timeout, send an `Idempotency-Key` header (at most 255 characters). Replaying the same key with the same body within 48 hours returns the stored first result without a new check or a new charge. The same key with a different body returns `IDTO_010` (422). A key is scoped to your account, not to the endpoint, so use a fresh key for every new request. See [Idempotency](/concepts/idempotency).
+
+## Response fields
+
+| Field | Meaning |
+|---|---|
+| `data.account_status` | `VALID` whenever `data` is present. |
+| `data.account_holder_name` | Name registered on the account. |
+| `data.account_number` | The account number, masked to its last 4 digits. |
+| `data.account_ifsc` | IFSC, upper case. |
+| `data.failure_reason` | Extra detail from the bank network, usually `null`. |
+| `data.extras` | Always an empty object on this route. |
+| `billed` | `true` when this call was charged. |
+| `tranx_id` | idto transaction id. Quote it to support. |
+
+There is no transfer reference in the response, because no money moves.
+
+## Errors
+
+| Code | HTTP | Message | Billed |
+|---|---|---|---|
+| `IDTO_202` | 200 | Bank account is invalid or does not exist. | Yes |
+| `IDTO_001` | 400 | An account number or IFSC is empty or malformed, or `reference_id` is malformed. | No |
+| `IDTO_001` | 422 | A required field is missing or has the wrong type. | No |
+| `IDTO_401` | 400 | The account number provided is invalid. | No |
+| `IDTO_402` | 400 | The IFSC code provided is invalid. / The account number or IFSC code was not accepted. Check both and try again. | No |
+| `null` | 400 | Pennyless verification is not set up on your account. | No |
+| `IDTO_009` | 402 | Insufficient credits or balance. Recharge, or ask your account owner to add credits. | No |
+| `IDTO_004` | 409 | An identical request is already in progress; retry shortly. | No |
+| `IDTO_010` | 422 | Idempotency-Key was already used with a different request body. | No |
+| `IDTO_006` | 429 | Too many requests. Please wait a moment and retry. | No |
+| `IDTO_007` | 500 | Verification could not be completed due to a service configuration issue. Please contact support at tech@idto.ai. | No |
+| `IDTO_008` | 503 | The verification service is facing downtime due to issues from the source. Please drop a mail to tech@idto.ai, and try again later. | No |
+
+`IDTO_401` and `IDTO_402` mean the account number or IFSC was refused as invalid. Fix the input; do not retry it unchanged. Retry `IDTO_004`, `IDTO_006` and any 503 with backoff. Full taxonomy: [v2 error codes](/reference/v2-error-codes).
+
+## Test scenarios
+
+| Input | Expected result | Billed |
+|---|---|---|
+| A real, open account and its IFSC | 200, `error_code: null`, `data.account_holder_name` set, `data.extras: {}` | Yes |
+| A well-formed account number that no bank holds, or a closed account | 200, `error_code: "IDTO_202"`, `data: null` | Yes |
+| `account_number: ""` | 400, `IDTO_001` | No |
+| `ifsc: "ABCD1123456"` (fifth character not `0`) | 400, `IDTO_001` | No |
+| `account_number` key missing from the body | 422, `IDTO_001` | No |
+| Same body sent twice at the same time | second call 409, `IDTO_004` | No (second call) |
+| Same `Idempotency-Key`, different body | 422, `IDTO_010` | No |
+
+Staging calls reach live bank networks, so use an account you are authorised to verify. Input rules for every field: [Input formats](/reference/input-formats). Questions: [Bank FAQ](/products/bank/faq).
+
+Was this page helpful? Email us at [tech@idto.ai](mailto:tech@idto.ai?subject=Docs%20feedback%3A%20Verify%20a%20bank%20account%20%28Pennyless%3A%20v2%29) with the page link.

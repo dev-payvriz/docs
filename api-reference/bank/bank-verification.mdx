@@ -1,11 +1,11 @@
 ---
-title: "Verify a bank account (penny drop or pennyless)"
+title: "Verify a bank account (Pennydrop: v2)"
 sidebarTitle: "Bank verification"
 description: "Confirm a bank account exists and can receive money, and get the name registered on it. Invalid accounts return a billed IDTO_202 result, not an error."
 openapi: "openapi2.0.json POST /v2/verify/bank_verification"
 ---
 
-Send an account number and IFSC. idto runs a penny drop against the account and returns the name the bank holds for it. Use it before a payout, a refund or a loan disbursal to make sure the money lands in the right account. When idto enables pennyless verification on your account, this same call validates the account without transferring money to it; see [Transfer reference (UTR) setting](#transfer-reference-utr-setting).
+Send an account number and IFSC. idto runs a penny drop against the account and returns the name the bank holds for it. Use it before a payout, a refund or a loan disbursal to make sure the money lands in the right account. When idto enables pennyless verification on your account, this same call validates the account without transferring money to it; see [Transfer reference (UTR) setting](#transfer-reference-utr-setting). To always validate without a transfer, call [Verify a bank account (Pennyless: v2)](/api-reference/bank/bank-verification-pennyless-v2).
 
 Every response has the same shape whichever bank network path serves the call. Branch on `error_code`, never on `status`:
 
@@ -47,7 +47,7 @@ To make retries safe after a timeout, send an `Idempotency-Key` header (at most 
 
 ## Transfer reference (UTR) setting
 
-Your account has a UTR setting, on by default. While it is on, a penny drop returns its transfer reference in `data.utr` when the bank network provides one. When your account manager turns it off, `data.utr` is left out and pennyless verification is enabled: this same call validates the account without transferring money to it. If a pennyless check is not available or does not complete, the call is served by penny drop as usual, still without `data.utr`. The request, the other documented response fields, the codes and the billing are the same either way; some optional `extras` values may be `null` on a pennyless result. v2 has no separate pennyless route; the v1 equivalent is [`POST /verify/bank_verification/pennyless`](/api-reference/bank/bank-verification-pennyless). This does not apply when bank verification on your account runs through a configured fallback chain: the UTR is then still returned. Ask your account manager to change it.
+Your account has a UTR setting, on by default. While it is on, a penny drop returns its transfer reference in `data.utr` when the bank network provides one. When your account manager turns it off, idto has enabled pennyless for your account: this same call validates the account without transferring money to it and leaves out `data.utr`. If a pennyless check is not available or does not complete, the call is served by penny drop as usual, still without `data.utr`. The request, the other documented response fields, the codes and the billing are the same either way; some optional `extras` values may be `null` on a pennyless result. The dedicated [`POST /v2/verify/bank_verification/pennyless`](/api-reference/bank/bank-verification-pennyless-v2) endpoint always validates without a transfer, whatever this setting is; the v1 equivalent is [`POST /verify/bank_verification/pennyless`](/api-reference/bank/bank-verification-pennyless). This does not apply when bank verification on your account runs through a configured fallback chain: the UTR is then still returned. Ask your account manager to change it.
 
 ## Errors
 

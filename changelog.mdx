@@ -6,6 +6,13 @@ rss: true
 
 Each entry is dated by the day the change reached production. Subscribe with the RSS link at the top of this page.
 
+<Update label="December 18, 2026" tags={["Added"]}>
+**Added**
+
+- Pennyless bank verification on v2: [`POST /v2/verify/bank_verification/pennyless`](/api-reference/bank/bank-verification-pennyless-v2). It validates the account without transferring money to it and never falls back to a penny drop. The request is the same as v2 bank verification, and the response carries `account_status`, `account_holder_name`, a masked `account_number`, `account_ifsc`, `failure_reason` and an empty `extras`, with no transfer reference. A valid account and an invalid one (`IDTO_202`) are both billed at your pennyless price; errors are never billed. Ask your account manager to enable it.
+
+</Update>
+
 <Update label="December 18, 2026" tags={["Improved"]}>
 **Improved**
 
