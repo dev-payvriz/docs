@@ -7,7 +7,7 @@ description: "Answers to common questions about idto bank account verification."
 
 ### What is the difference between penny drop and pennyless verification?
 
-`/v2/verify/bank_verification` credits a small deposit to the account and returns a fixed response shape, with idempotency support. `/verify/bank_verification/pennyless` is a v1 endpoint that checks the account without a deposit; its fields come back as the bank network returns them and it has no idempotency support. Use the v2 endpoint for new integrations.
+`/v2/verify/bank_verification` credits a small deposit to the account and returns a fixed response shape, with idempotency support. When idto enables pennyless verification on your account, the same v2 call validates the account without transferring money to it, with the same request, codes and billing; see [Transfer reference (UTR) setting](/api-reference/bank/bank-verification#transfer-reference-utr-setting). `/verify/bank_verification/pennyless` is a v1 endpoint that checks the account without a deposit; its fields come back as the bank network returns them and it has no idempotency support. Use the v2 endpoint for new integrations.
 
 ### Does idto match the name I send against the name on the account?
 
